@@ -3,11 +3,13 @@ class LoginResponseModel {
   final bool success;
   final String message;
   final String token;
+  final String refreshToken;
   final LoginUserModel user;
 
   LoginResponseModel({
     required this.success,
     required this.message,
+    required this.refreshToken,
     required this.token,
     required this.user,
   });
@@ -19,6 +21,7 @@ class LoginResponseModel {
       success: json['success'] ?? false,
       message: json['message'] ?? '',
       token: data['token'] ?? '',
+      refreshToken: data['refresh_token'] ?? '',
       user: LoginUserModel.fromJson(
         Map<String, dynamic>.from(data['user'] as Map),
       ),
@@ -28,6 +31,7 @@ class LoginResponseModel {
 
 class LoginUserModel {
   final String uid;
+  final String tradingUid;
   final String firstName;
   final String lastName;
   final String email;
@@ -38,6 +42,7 @@ class LoginUserModel {
 
   LoginUserModel({
     required this.uid,
+    required this.tradingUid,
     required this.firstName,
     required this.lastName,
     required this.email,
@@ -50,6 +55,7 @@ class LoginUserModel {
   factory LoginUserModel.fromJson(Map<String, dynamic> json) {
     return LoginUserModel(
       uid: json['uid'] ?? '',
+      tradingUid: json['trading_uid'] as String,
       firstName: json['first_name'] ?? '',
       lastName: json['last_name'] ?? '',
       email: json['email'] ?? '',
@@ -63,6 +69,7 @@ class LoginUserModel {
   Map<String, dynamic> toJson() {
     return {
       'uid': uid,
+      'trading_uid': tradingUid,
       'first_name': firstName,
       'last_name': lastName,
       'email': email,

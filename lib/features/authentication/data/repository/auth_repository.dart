@@ -166,6 +166,28 @@ class AuthRepository {
     }
   }
 
+  Future<Map<String, dynamic>> refreshToken(String refreshToken) async {
+    try {
+      final response = await _postMethod.postRequest(
+        endpoint: ApiUrls.refresh,
+        data: {
+          'refresh_token': refreshToken,
+        },
+        requireAuth: false,
+      );
+
+      return Map<String, dynamic>.from(response.data as Map);
+    } on DioException catch (e) {
+      final data = e.response?.data;
+
+      final message = data is Map
+          ? data['message']?.toString()
+          : null;
+
+      throw Exception(message ?? 'Unable to refresh token');
+    }
+  }
+
 
   Future<void> logout() async {
     try {

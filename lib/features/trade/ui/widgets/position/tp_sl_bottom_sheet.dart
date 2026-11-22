@@ -157,7 +157,7 @@ class _TpSlBottomSheetState
 
                   const SizedBox(height: 6),
 
-                  TradeTextField(
+                  AppTextField(
                     dark: dark,
                     controller: _takeProfitController,
                     hintText: 'Enter take profit',
@@ -176,7 +176,7 @@ class _TpSlBottomSheetState
 
                   const SizedBox(height: 6),
 
-                  TradeTextField(
+                  AppTextField(
                     dark: dark,
                     controller: _stopLossController,
                     hintText: 'Enter stop loss',

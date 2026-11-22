@@ -19,48 +19,27 @@ class CurrentPriceTile extends ConsumerWidget {
           data: (ticker){
            return Column(
              children: [
-               Container(
-                 padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                 decoration: BoxDecoration(
-                   color: AppColors.red,
-                   borderRadius: BorderRadius.circular(4)
-                 ),
-                 child: Column(
-                   children: [
-                     Row(
-                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                       children: [
-                         Text(
-                           "Best Ask : ",
-                           style: TextStyle(
-                               fontSize: 10.sp,
-                               fontWeight: FontWeight.w500,
-                               color: dark ? AppColors.white : AppColors.black
-                           ),
-                         ),
-                         Text(
-                           _formatPrice(ticker.ask),
-                           style: TextStyle(
-                               fontSize: 10.sp,
-                               fontWeight: FontWeight.bold,
-                               color: dark ? AppColors.white : AppColors.black
-                           ),
-                         ),
-                       ],
-                     ),
 
-                     SizedBox(height: 2,),
-
-                     Text(
-                       "Highest buy offer",
-                       style: TextStyle(
-                           fontSize: 10.sp,
-                           fontWeight: FontWeight.bold,
-                           color: dark ? AppColors.white : AppColors.black
-                       ),
+               Row(
+                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                 children: [
+                   Text(
+                     "Best Ask : ",
+                     style: TextStyle(
+                         fontSize: 10.sp,
+                         fontWeight: FontWeight.w500,
+                         color: dark ? AppColors.white : AppColors.black
                      ),
-                   ],
-                 ),
+                   ),
+                   Text(
+                     _formatPrice(ticker.ask),
+                     style: TextStyle(
+                         fontSize: 10.sp,
+                         fontWeight: FontWeight.bold,
+                         color: dark ? AppColors.white : AppColors.black
+                     ),
+                   ),
+                 ],
                ),
 
                Row(
@@ -84,50 +63,28 @@ class CurrentPriceTile extends ConsumerWidget {
                     ),
                  ],
                ),
-
-               Container(
-                 padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                 decoration: BoxDecoration(
-                     color: AppColors.green,
-                     borderRadius: BorderRadius.circular(4)
-                 ),
-                 child: Column(
-                   children: [
-                     Row(
-                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                       children: [
-                         Text(
-                           "Best Bid : ",
-                           style: TextStyle(
-                               fontSize: 10.sp,
-                               fontWeight: FontWeight.w500,
-                               color: dark ? AppColors.white : AppColors.black
-                           ),
-                         ),
-                         Text(
-                           _formatPrice(ticker.bid),
-                           style: TextStyle(
-                               fontSize: 10.sp,
-                               fontWeight: FontWeight.bold,
-                               color: dark ? AppColors.white : AppColors.black
-                           ),
-                         ),
-                       ],
+               Row(
+                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                 children: [
+                   Text(
+                     "Best Bid : ",
+                     style: TextStyle(
+                         fontSize: 10.sp,
+                         fontWeight: FontWeight.w500,
+                         color: dark ? AppColors.white : AppColors.black
                      ),
-                     SizedBox(height: 2,),
-
-                     Text(
-                       "Lowest sell offer",
-                       style: TextStyle(
-                           fontSize: 10.sp,
-                           fontWeight: FontWeight.bold,
-                           color: dark ? AppColors.white : AppColors.black
-                       ),
+                   ),
+                   Text(
+                     _formatPrice(ticker.bid),
+                     style: TextStyle(
+                         fontSize: 10.sp,
+                         fontWeight: FontWeight.bold,
+                         color: dark ? AppColors.white : AppColors.black
                      ),
-
-                   ],
-                 ),
+                   ),
+                 ],
                ),
+
 
 
              ],

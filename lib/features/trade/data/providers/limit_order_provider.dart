@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/providers/app_provider.dart';
 import '../models/limit_order/limit_order_request.dart';
 import '../models/limit_order/limit_order_response.dart';
 import '../repositories/limit_order_repository.dart';
@@ -71,6 +72,17 @@ class LimitOrderNotifier extends Notifier<LimitOrderState> {
       double price,
       ) async {
     final calculation = ref.read(orderCalculationProvider);
+    final tradingUid = ref
+        .read(localStorageProvider)
+        .getTradingUid();
+
+    if (tradingUid == null || tradingUid.isEmpty) {
+      state = state.copyWith(
+        error: 'Please login to place an order',
+        clearResponse: true,
+      );
+      return;
+    }
 
     if (price <= 0) {
       state = state.copyWith(
@@ -113,7 +125,7 @@ class LimitOrderNotifier extends Notifier<LimitOrderState> {
     }
 
     final request = LimitOrderRequest(
-      accountId: 'DEMO001',
+      accountId: tradingUid,
       symbol: symbol,
       side: side,
       quantity: quantity,

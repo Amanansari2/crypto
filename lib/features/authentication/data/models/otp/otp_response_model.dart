@@ -26,6 +26,7 @@ class OtpResponseModel {
 
 class OtpUserModel {
   final String uid;
+  final String tradingUid;
   final String firstName;
   final String lastName;
   final String email;
@@ -36,6 +37,7 @@ class OtpUserModel {
 
   OtpUserModel({
     required this.uid,
+    required this.tradingUid,
     required this.firstName,
     required this.lastName,
     required this.email,
@@ -48,6 +50,7 @@ class OtpUserModel {
   factory OtpUserModel.fromJson(Map<String, dynamic> json) {
     return OtpUserModel(
       uid: json['uid'] ?? '',
+      tradingUid: json['trading_uid'] as String,
       firstName: json['first_name'] ?? '',
       lastName: json['last_name'] ?? '',
       email: json['email'] ?? '',

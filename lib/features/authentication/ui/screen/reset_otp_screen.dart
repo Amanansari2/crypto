@@ -260,7 +260,7 @@ class _ResetOtpScreenState extends ConsumerState<ResetOtpScreen> {
 
               const SizedBox(height: 38),
 
-              TradeTextField(
+              AppTextField(
                 hintLetterSpacing: 12,
                 textLetterSpacing: 12,
                 textAlign: TextAlign.center,

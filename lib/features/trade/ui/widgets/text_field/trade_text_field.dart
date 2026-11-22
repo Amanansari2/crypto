@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../../../../core/utils/constants/app_colors.dart';
 
-class TradeTextField extends StatefulWidget {
+class AppTextField extends StatefulWidget {
   final bool obscureText;
   final double height;
   final TextAlign textAlign;
@@ -33,7 +33,7 @@ class TradeTextField extends StatefulWidget {
   final bool showAffixesUntilFocused;
   final List<TextInputFormatter>? inputFormatters;
 
-  const TradeTextField({
+  const AppTextField({
     this.textLetterSpacing = 0,
     this.hintLetterSpacing = 0,
     this.textAlign = TextAlign.start,
@@ -60,10 +60,10 @@ class TradeTextField extends StatefulWidget {
   });
 
   @override
-  State<TradeTextField> createState() => _TradeTextFieldState();
+  State<AppTextField> createState() => _AppTextFieldState();
 }
 
-class _TradeTextFieldState extends State<TradeTextField> {
+class _AppTextFieldState extends State<AppTextField> {
   final FocusNode _focusNode = FocusNode();
 
   @override
@@ -88,7 +88,7 @@ class _TradeTextFieldState extends State<TradeTextField> {
   }
 
   @override
-  void didUpdateWidget(covariant TradeTextField oldWidget) {
+  void didUpdateWidget(covariant AppTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
 
     if (oldWidget.readOnly != widget.readOnly ||

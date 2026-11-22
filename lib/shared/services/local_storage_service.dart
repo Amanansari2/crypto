@@ -15,7 +15,10 @@ class LocalStorageService {
   static const String _logoutConfirmationKey = "logout_confirmation_skipped";
 
   static const String _tokenKey = "auth_token";
+  static const String _refreshTokenKey = "refresh_token";
   static const String _userKey = "user";
+
+  static const String _quickAccessKey = "home_quick_access";
 
   //<<----------------[ Theme ]----------------->>
 
@@ -26,7 +29,7 @@ class LocalStorageService {
 
   /// Get theme
   String getTheme() {
-    return prefs.getString(_themeKey) ?? "dark";
+    return prefs.getString(_themeKey) ?? "system";
   }
 
   //<<----------------[ OnBoarding ]----------------->>
@@ -93,6 +96,19 @@ class LocalStorageService {
     return prefs.getString(_tokenKey);
   }
 
+  Future<void> saveRefreshToken(String token) async {
+    await prefs.setString(_refreshTokenKey, token);
+  }
+
+  String? getRefreshToken() {
+    return prefs.getString(_refreshTokenKey);
+  }
+
+  // Get trading id
+  String? getTradingUid() {
+    return getUser()?['trading_uid']?.toString();
+  }
+
 // Save User Data
   Future<void> saveUser(Map<String, dynamic> user) async {
     await prefs.setString(
@@ -115,18 +131,31 @@ class LocalStorageService {
 // Save Complete Auth Data
   Future<void> saveAuthData({
     required String token,
+    required String refreshToken,
     required Map<String, dynamic> user,
   }) async {
     await saveToken(token);
+    await saveRefreshToken(refreshToken);
     await saveUser(user);
   }
 
 // Clear Auth Data (Logout)
   Future<void> clearAuthData() async {
     await prefs.remove(_tokenKey);
+    await prefs.remove(_refreshTokenKey);
     await prefs.remove(_userKey);
   }
 
+
+  //<<----------------[ Quick Access ]----------------->>
+
+  Future<void> saveQuickAccess(List<String> selectedIds) async {
+    await prefs.setStringList(_quickAccessKey, selectedIds);
+  }
+
+  List<String> getQuickAccess() {
+    return prefs.getStringList(_quickAccessKey) ?? [];
+  }
 
 
 }

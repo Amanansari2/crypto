@@ -121,7 +121,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                       const SizedBox(height: 28),
 
-                      TradeTextField(
+                      AppTextField(
                         dark: isDark,
                         controller: notifier.emailController,
                         hintText: 'Email Address',
@@ -134,7 +134,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                       const SizedBox(height: 16),
 
-                      TradeTextField(
+                      AppTextField(
                         dark: isDark,
                         controller: notifier.passwordController,
                         hintText: 'Password',

@@ -70,7 +70,10 @@ class LoginNotifier extends AsyncNotifier<LoginResponseModel?> {
         ),
       );
 
-      if (!response.success || response.token.isEmpty) {
+      if (!response.success ||
+          response.token.isEmpty ||
+          response.refreshToken.isEmpty ||
+          response.user.tradingUid.isEmpty) {
         throw Exception('Invalid login response');
       }
 
@@ -80,6 +83,7 @@ class LoginNotifier extends AsyncNotifier<LoginResponseModel?> {
       // Save authentication data
       await localStorage.saveAuthData(
         token: response.token,
+        refreshToken: response.refreshToken,
         user: response.user.toJson(),
       );
       ref.invalidate(currentUserProvider);

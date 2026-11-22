@@ -10,6 +10,7 @@ class TradingAccountRepository {
       ) async {
     final response = await _getMethod.getRequest(
       endpoint: '${ApiUrls.tradingAccount}/$accountId',
+      requireAuth: true
     );
 
     return TradingAccountModel.fromJson(

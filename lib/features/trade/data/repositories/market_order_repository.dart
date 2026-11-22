@@ -12,6 +12,7 @@ class MarketOrderRepository {
     final response = await _postMethod.postRequest(
       endpoint: ApiUrls.marketOrder,
       data: request.toJson(),
+      requireAuth: true
     );
 
     return MarketOrderResponse.fromJson(response.data);

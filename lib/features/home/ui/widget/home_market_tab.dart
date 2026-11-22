@@ -1,154 +1,98 @@
 
+
+
+
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/route_names.dart';
+import '../../../../shared/providers/app_provider.dart';
+import '../../../market/provider/market_provider.dart';
 import '../../../market/ui/widgets/coin_view.dart';
-import '../../data/provider/home_market_provider.dart';
 
-class HomeMarketTab extends ConsumerStatefulWidget {
+class HomeMarketTabBar extends StatelessWidget {
+  final TabController controller;
   final bool isDark;
+  final ValueChanged<int> onTap;
 
-  const HomeMarketTab({
+  const HomeMarketTabBar({
     super.key,
+    required this.controller,
     required this.isDark,
+    required this.onTap,
   });
 
   @override
-  ConsumerState<HomeMarketTab> createState() => _HomeMarketTabState();
+  Widget build(BuildContext context) {
+    return Material(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: TabBar(
+        controller: controller,
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        dividerColor: Colors.transparent,
+        labelColor: Colors.blue,
+        indicatorColor: Colors.blue,
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: WidgetStateProperty.all(Colors.transparent),
+        unselectedLabelColor: Colors.grey,
+        labelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w400,
+        ),
+        indicator: const UnderlineTabIndicator(
+          borderSide: BorderSide(
+            color: Colors.blue,
+            width: 1.3,
+          ),
+          insets: EdgeInsets.zero,
+        ),
+        onTap: onTap,
+        tabs: const [
+          Tab(text: 'Favourite'),
+          Tab(text: 'Futures'),
+          Tab(text: 'Gainers'),
+          Tab(text: 'Losers'),
+          Tab(text: 'New'),
+        ],
+      ),
+    );
+  }
 }
 
-class _HomeMarketTabState extends ConsumerState<HomeMarketTab>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+class HomeMarketTabBarDelegate extends SliverPersistentHeaderDelegate {
+  final Widget child;
 
-  int _lastLoadedIndex = 0;
+  HomeMarketTabBarDelegate({required this.child});
 
   @override
-  void initState() {
-    super.initState();
+  double get minExtent => 48;
 
-    _tabController = TabController(
-      length: 5,
-      vsync: this,
+  @override
+  double get maxExtent => 48;
+
+  @override
+  Widget build(
+      BuildContext context,
+      double shrinkOffset,
+      bool overlapsContent,
+      ) {
+    return SizedBox(
+      height: 48,
+      child: child,
     );
-
-    _tabController.addListener(_handleTabChange);
-  }
-
-  void _handleTabChange() {
-    if (_tabController.indexIsChanging) return;
-
-    final index = _tabController.index;
-
-    if (index == _lastLoadedIndex) return;
-
-    _loadHomeTab(index);
-  }
-
-  void _loadHomeTab(int index) {
-    if (index == 0) return;
-
-    if (index == _lastLoadedIndex) return;
-
-    _lastLoadedIndex = index;
-
-    final notifier = ref.read(homeMarketProvider.notifier);
-
-    switch (index) {
-      case 1:
-        notifier.loadAll();
-        break;
-
-      case 2:
-        notifier.loadGainers();
-        break;
-
-      case 3:
-        notifier.loadLosers();
-        break;
-
-      case 4:
-        notifier.loadNewCoins();
-        break;
-    }
   }
 
   @override
-  void dispose() {
-    _tabController.removeListener(_handleTabChange);
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          dividerColor: Colors.transparent,
-          labelColor: Colors.blue,
-          indicatorColor: Colors.blue,
-          splashFactory: NoSplash.splashFactory,
-          overlayColor:
-          WidgetStateProperty.all(Colors.transparent),
-          unselectedLabelColor: Colors.grey,
-          labelStyle: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-          ),
-          unselectedLabelStyle: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w400,
-          ),
-          indicator: const UnderlineTabIndicator(
-            borderSide: BorderSide(
-              color: Colors.blue,
-              width: 1.3,
-            ),
-            insets: EdgeInsets.zero,
-          ),
-          onTap: _loadHomeTab,
-          tabs: const [
-            Tab(text: 'Favourite'),
-            Tab(text: 'Futures'),
-            Tab(text: 'Gainers'),
-            Tab(text: 'Losers'),
-            Tab(text: 'New'),
-          ],
-        ),
-
-        Expanded(
-          child: TabBarView(
-            controller: _tabController,
-            physics: const BouncingScrollPhysics(),
-            children: [
-              const SizedBox.shrink(),
-
-              HomeMarketCoinsTab(
-                isDark: widget.isDark,
-                enablePagination: true,
-              ),
-
-              HomeMarketCoinsTab(
-                isDark: widget.isDark,
-              ),
-
-              HomeMarketCoinsTab(
-                isDark: widget.isDark,
-              ),
-
-              HomeMarketCoinsTab(
-                isDark: widget.isDark,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+  bool shouldRebuild(covariant HomeMarketTabBarDelegate oldDelegate) {
+    return oldDelegate.child != child;
   }
 }
 
@@ -164,7 +108,7 @@ class HomeMarketCoinsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(homeMarketProvider);
+    final state = ref.watch(marketProvider);
 
     return AsyncCoinsView(
       isDark: isDark,
@@ -172,11 +116,130 @@ class HomeMarketCoinsTab extends ConsumerWidget {
       enablePagination: enablePagination,
       onLoadMore: enablePagination
           ? () {
-        ref.read(homeMarketProvider.notifier).loadMore();
+        ref.read(marketProvider.notifier).loadMore();
       }
           : null,
       onRetry: () async {
-        await ref.read(homeMarketProvider.notifier).refresh();
+        await ref.read(marketProvider.notifier).refresh();
+      },
+    );
+  }
+}
+
+class HomeFavoriteCoinsTab extends ConsumerWidget {
+  final bool isDark;
+
+  const HomeFavoriteCoinsTab({
+    super.key,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Login state ko listen karo.
+    ref.watch(currentUserProvider);
+
+    final storage = ref.read(localStorageProvider);
+    final token = storage.getToken();
+
+    final isLoggedIn = token != null && token
+        .trim()
+        .isNotEmpty;
+
+
+    if (!isLoggedIn) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight,
+              ),
+              child: IntrinsicHeight(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Positioned.fill(
+                      child: Container(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(
+                            sigmaX: 5,
+                            sigmaY: 5,
+                          ),
+                          child: Container(
+                            color: Colors.black.withValues(alpha: 0.08),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.favorite_border_rounded,
+                              size: 38,
+                              color: Colors.blue,
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Save your favourite coins',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Sign in to manage your favourites',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 12),
+                            ),
+                            const SizedBox(height: 14),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.blue,
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(160, 48),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: () {
+                                context.pushNamed(RouteNames.signInName);
+                              },
+                              child: const Text('Sign In'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    }
+
+
+
+    final state = ref.watch(favoriteCoinsProvider);
+
+    return AsyncCoinsView(
+      isDark: isDark,
+      state: state,
+      onRetry: () async {
+        ref.invalidate(favoriteCoinsProvider);
+        await ref.read(favoriteCoinsProvider.future);
       },
     );
   }

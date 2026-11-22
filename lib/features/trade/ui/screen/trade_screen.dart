@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../shared/providers/app_provider.dart';
 import '../../data/providers/trade_provider.dart';
 import '../../data/providers/trading_account_provider.dart';
 import '../widgets/bottom_sheets/coin_search_sheet.dart';
@@ -24,25 +25,43 @@ class TradeScreen extends ConsumerStatefulWidget  {
 
 class _TradeScreenState extends ConsumerState<TradeScreen> {
   String _selectedSymbol = 'BTCUSDT';
+  String? _accountId;
+
+
+
   @override
   void initState() {
     super.initState();
-    Future.microtask(() async {
 
-    await  ref.read(tradingAccountProvider.notifier).getTradingAccount('DEMO001');
+    final accountId = ref.read(localStorageProvider).getTradingUid();
+
+    _accountId = accountId;
+
+    if (accountId == null || accountId.isEmpty) return;
+
+    Future.microtask(() async {
+      await ref
+          .read(tradingAccountProvider.notifier)
+          .getTradingAccount(accountId);
 
       final account = ref.read(tradingAccountProvider).account;
 
       if (account != null) {
-        ref.read(orderCalculationProvider.notifier).setAvailableBalance(account.availableBalance);
+        ref
+            .read(orderCalculationProvider.notifier)
+            .setAvailableBalance(account.availableBalance);
       }
 
-      await ref.read(positionProvider.notifier).getOpenPositions('DEMO001');
+      await ref
+          .read(positionProvider.notifier)
+          .getOpenPositions(accountId);
     });
   }
 
   @override
   Widget build(BuildContext context, ) {
+    final isLoggedIn =
+        (ref.read(localStorageProvider).getToken() ?? '').isNotEmpty;
     final state = ref.watch(tradeHomeProvider);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final accountState = ref.watch(tradingAccountProvider);
@@ -92,13 +111,14 @@ class _TradeScreenState extends ConsumerState<TradeScreen> {
                       ),
                       ),
 
-                        Text( accountState.account == null
-                            ? '-- USDT'
-                            : '${accountState.account!.availableBalance.toStringAsFixed(2)} USDT',
+                        Text(
+                          !isLoggedIn || accountState.account == null
+                              ? '-- USDT'
+                              : '${accountState.account!.availableBalance.toStringAsFixed(2)} USDT',
                           style: TextStyle(
-                              color: dark ? AppColors.white : AppColors.black,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold
+                            color: dark ? AppColors.white : AppColors.black,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
                           ),
                         )
                     ],),
@@ -139,9 +159,10 @@ class _TradeScreenState extends ConsumerState<TradeScreen> {
               ),
             ],),
 
-            Divider(thickness: 0.1, ),
-
-            PositionsSection(accountId: "DEMO001")
+            if (_accountId != null && _accountId!.isNotEmpty)...[
+              Divider(thickness: 0.1, ),
+            PositionsSection(accountId: _accountId!)
+    ]
            ],
         ),
       ),

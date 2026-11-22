@@ -18,6 +18,7 @@ class TpSlRepository {
         'takeProfit': takeProfit,
         'stopLoss': stopLoss,
       },
+      requireAuth: true
     );
 
     return response.data as Map<String, dynamic>;

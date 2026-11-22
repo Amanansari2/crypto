@@ -68,23 +68,23 @@ class ChartSettingsSheet extends StatelessWidget {
 
               SizedBox(width: 10),
 
-              Expanded(
-                child: _SettingTile(
-                  icon: CupertinoIcons.device_phone_landscape,
-                  title: 'Landscape',
-                  onTap: () {},
-                ),
-              ),
-
-              SizedBox(width: 10),
-
-              Expanded(
-                child: _SettingTile(
-                  icon: CupertinoIcons.pencil_outline,
-                  title: 'Drawings',
-                  onTap: () {},
-                ),
-              ),
+              // Expanded(
+              //   child: _SettingTile(
+              //     icon: CupertinoIcons.device_phone_landscape,
+              //     title: 'Landscape',
+              //     onTap: () {},
+              //   ),
+              // ),
+              //
+              // SizedBox(width: 10),
+              //
+              // Expanded(
+              //   child: _SettingTile(
+              //     icon: CupertinoIcons.pencil_outline,
+              //     title: 'Drawings',
+              //     onTap: () {},
+              //   ),
+              // ),
             ],
           ),
 

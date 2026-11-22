@@ -3,6 +3,7 @@
 import 'package:crypto_app/features/trade/data/providers/position/position_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/providers/app_provider.dart';
 import '../models/market_execuation/market_order_request.dart';
 import '../models/market_execuation/market_order_response.dart';
 import '../repositories/market_order_repository.dart';
@@ -64,6 +65,17 @@ class MarketOrderNotifier extends Notifier<MarketOrderState> {
 
   Future<void> _placeOrder(String side, String symbol) async {
     final calculation = ref.read(orderCalculationProvider);
+    final tradingUid = ref
+        .read(localStorageProvider)
+        .getTradingUid();
+
+    if (tradingUid == null || tradingUid.isEmpty) {
+      state = state.copyWith(
+        error: 'Please login to place an order',
+        clearResponse: true,
+      );
+      return;
+    }
     final tickerAsync = ref.read(homeTickerProvider(symbol));
 
     if (!tickerAsync.hasValue) {
@@ -112,7 +124,7 @@ class MarketOrderNotifier extends Notifier<MarketOrderState> {
     }
 
     final request = MarketOrderRequest(
-      accountId: 'DEMO001',
+      accountId: tradingUid,
       symbol: symbol,
       side: side,
       quantity: quantity,
@@ -137,7 +149,7 @@ class MarketOrderNotifier extends Notifier<MarketOrderState> {
         isLoading: false,
         response: response,
       );
-      await ref.read(positionProvider.notifier).getOpenPositions('DEMO001');
+      await ref.read(positionProvider.notifier).getOpenPositions(tradingUid);
     } catch (e) {
       state = state.copyWith(
         isLoading: false,

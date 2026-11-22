@@ -92,7 +92,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                       // Heading
                       Text(
-                        'Join Terminal1',
+                        'Join Terminal',
                         style: TextStyle(
                           color: textColor,
                           fontSize: 26,
@@ -120,7 +120,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: TradeTextField(
+                            child: AppTextField(
                               dark: isDark,
                               controller: notifier.firstNameController,
                               hintText: 'First Name',
@@ -133,7 +133,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: TradeTextField(
+                            child: AppTextField(
                               dark: isDark,
                               controller: notifier.lastNameController,
                               hintText: 'Last Name',
@@ -150,7 +150,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       const SizedBox(height: 16),
 
                       // Email
-                      TradeTextField(
+                      AppTextField(
                         dark: isDark,
                         controller: notifier.emailController,
                         hintText: 'Email Address',
@@ -164,7 +164,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       const SizedBox(height: 14),
 
                       // Password
-                      TradeTextField(
+                      AppTextField(
                         dark: isDark,
                         keyboardType: TextInputType.visiblePassword,
                         controller: notifier.passwordController,

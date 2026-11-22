@@ -1,10 +1,13 @@
+import 'package:crypto_app/app/router/route_names.dart';
 import 'package:crypto_app/features/trade/data/providers/market_order_provider.dart';
 import 'package:crypto_app/features/trade/ui/widgets/order_form/trade_buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../../core/utils/constants/app_colors.dart';
+import '../../../../../shared/providers/app_provider.dart';
 import '../../../data/providers/home_ticker_provider.dart';
 import '../../../data/providers/order_calculation_provider.dart';
 import '../../../data/providers/trade_provider.dart';
@@ -66,6 +69,8 @@ class _MarketOrderFormState extends ConsumerState<MarketOrderForm> {
   }
   @override
   Widget build(BuildContext context) {
+    final isLoggedIn =
+        (ref.read(localStorageProvider).getToken() ?? '').isNotEmpty;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final tickerAsync = ref.watch(homeTickerProvider(widget.symbol),);
     final marketOrderState = ref.watch(marketOrderProvider);
@@ -165,7 +170,7 @@ class _MarketOrderFormState extends ConsumerState<MarketOrderForm> {
         const SizedBox(height: 8),
 
         // Amount
-        TradeTextField(
+        AppTextField(
           hideAffixesWhenTyping: true,
           dark: dark,
           controller: _amountController,
@@ -297,7 +302,7 @@ class _MarketOrderFormState extends ConsumerState<MarketOrderForm> {
 
         const SizedBox(height: 12),
 
-
+        if (isLoggedIn)
         TradeButtons(
           onBuy: () {
            ref.read(marketOrderProvider.notifier).placeBuyOrder(widget.symbol);
@@ -305,7 +310,25 @@ class _MarketOrderFormState extends ConsumerState<MarketOrderForm> {
           onSell: () {
             ref.read(marketOrderProvider.notifier).placeSellOrder(widget.symbol);
           },
-        ),
+        ) else
+          SizedBox(
+            width: double.infinity,
+            height: 56,
+            child: ElevatedButton(
+              onPressed: () => context.goNamed(RouteNames.signInName),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blue,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                'Login',
+                style: TextStyle(fontSize: 16),
+              ),
+            ),
+          ),
 
         if (marketOrderState.error != null) ...[
           const SizedBox(height: 8),

@@ -90,7 +90,7 @@ class _PositionsSectionState extends ConsumerState<PositionsSection> {
             IconButton(
               tooltip: 'Trading History',
               onPressed: (){
-                context.pushNamed(RouteNames.tradingHistoryName);
+                context.pushNamed(RouteNames.orderCenterName);
               },
               icon: const Icon(
                 Icons.history,

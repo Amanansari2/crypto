@@ -12,6 +12,7 @@ class LimitOrderRepository {
     final response = await _postMethod.postRequest(
       endpoint: ApiUrls.limitOrder,
       data: request.toJson(),
+      requireAuth: true
     );
 
     return LimitOrderResponse.fromJson(response.data);

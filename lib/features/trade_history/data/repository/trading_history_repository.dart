@@ -14,6 +14,8 @@ class TradingHistoryRepository {
     final response = await _getMethod.getRequest(
       endpoint: '${ApiUrls.tradingHistory}/$accountId',
       queryParams: {'page': page, 'limit': limit},
+      requireAuth: true
+
     );
 
     return TradingHistoryResponseModel.fromJson(

@@ -16,6 +16,7 @@ class LimitOpenOrderRepository {
       ) async {
     final response = await _getMethod.getRequest(
       endpoint: '${ApiUrls.openLimitOrders}/$accountId',
+      requireAuth: true
     );
 
     final orders = response.data['orders'] as List;
@@ -36,6 +37,7 @@ class LimitOpenOrderRepository {
     final response = await _putMethod.putRequest(
       endpoint: '${ApiUrls.modifyLimitOrders}/$tradeId/modify',
       data: data,
+      requireAuth: true
     );
 
     return Map<String, dynamic>.from(response.data as Map);
@@ -51,6 +53,7 @@ class LimitOpenOrderRepository {
       data: {
         'accountId': accountId,
       },
+      requireAuth: true
     );
 
     return Map<String, dynamic>.from(response.data as Map);

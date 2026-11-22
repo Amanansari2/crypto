@@ -14,6 +14,7 @@ class PositionHistoryRepository {
     final response = await _getMethod.getRequest(
       endpoint: '${ApiUrls.positionHistory}/$accountId',
       queryParams: {'page': page, 'limit': limit},
+      requireAuth: true
     );
 
     return PositionHistoryResponseModel.fromJson(

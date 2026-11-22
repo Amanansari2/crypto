@@ -252,7 +252,7 @@ class _ModifyLimitOrderBottomSheetState
     required TextEditingController controller,
     bool optional = false,
   }) {
-    return TradeTextField(
+    return AppTextField(
       dark: dark,
       controller: controller,
       labelText: label,

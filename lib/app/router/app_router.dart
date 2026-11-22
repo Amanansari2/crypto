@@ -15,16 +15,20 @@ import '../../features/authentication/ui/screen/otp_screen.dart';
 import '../../features/authentication/ui/screen/register_screen.dart';
 import '../../features/authentication/ui/screen/reset_otp_screen.dart';
 import '../../features/authentication/ui/screen/reset_password_screen.dart';
+import '../../features/contact_us/ui/contact_us_screen.dart';
 import '../../features/contents/widgets/faq_screen.dart';
 import '../../features/contents/widgets/privacy_policy_screen.dart';
 import '../../features/contents/widgets/refund_policy_screen.dart';
 import '../../features/contents/widgets/reward_referral_policy_screen.dart';
 import '../../features/contents/widgets/subscription_policy_screen.dart';
 import '../../features/contents/widgets/term_condition_screen.dart';
+import '../../features/home/ui/screen/more_service_screen.dart';
 import '../../features/market/chart_engine/ui/widgets/interval/custom_inetrval.dart';
 import '../../features/market/ui/screens/search_screen.dart';
 import '../../features/navigation/screens/bottom_nav_screen.dart';
 import '../../features/onboarding/ui/screen/onboarding_screen.dart';
+import '../../features/referral/ui/screen/referral_screen.dart';
+import '../../features/rewards/ui/screen/rewards_screen.dart';
 import '../../features/trade_history/ui/trading_history_screen.dart';
 import '../../shared/providers/app_provider.dart';
 import 'route_names.dart';
@@ -75,9 +79,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       : RouteNames.signIn);
 
   return GoRouter(
-    initialLocation: RouteNames.onboarding,
+    initialLocation: initialLocation,
     debugLogDiagnostics: true,
     navigatorKey: AppRouter.rootNavigatorKey,
+    redirect: (context, state){
+      final token = storage.getToken();
+      final isLoggedIn = token != null && token.trim().isNotEmpty;
+
+      final isAuthRoute =
+          state.matchedLocation == RouteNames.signIn ||
+              state.matchedLocation == RouteNames.register;
+
+      if (isLoggedIn && isAuthRoute) {
+        return RouteNames.home;
+      }
+
+      return null;
+    },
 
     routes: [
       GoRoute(
@@ -136,7 +154,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: RouteNames.wallet,
                 name: RouteNames.walletName,
                 builder: (context, state) =>
-                const WalletScreen(accountId: 'DEMO001'),
+                const WalletScreen(),
               ),
             ],
           ),
@@ -179,9 +197,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       GoRoute(
-        path: RouteNames.tradingHistory,
-        name: RouteNames.tradingHistoryName,
-        builder: (context, state) => const TradingHistoryScreen(),
+        path: RouteNames.orderCenter,
+        name: RouteNames.orderCenterName,
+        builder: (context, state) => const OrderCenterScreen(),
       ),
 
       GoRoute(
@@ -276,6 +294,31 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: RouteNames.resetPasswordName,
         builder: (context, state) => const ResetPasswordScreen(),
       ),
+
+      GoRoute(
+        path: RouteNames.moreServices,
+        name: RouteNames.moreServicesName,
+        builder: (context, state) => const MoreServicesScreen(),
+      ),
+
+      GoRoute(
+        path: RouteNames.rewards,
+        name: RouteNames.rewardsName,
+        builder: (context, state) => const RewardsScreen(),
+      ),
+
+      GoRoute(
+        path: RouteNames.referral,
+        name: RouteNames.referralName,
+        builder: (context, state) => const ReferralScreen(),
+      ),
+
+      GoRoute(
+        path: RouteNames.contactUs,
+        name: RouteNames.contactUsName,
+        builder: (context, state) => const ContactUsScreen(),
+      ),
+
     ],
   );
 });

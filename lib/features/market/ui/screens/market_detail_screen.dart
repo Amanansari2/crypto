@@ -11,7 +11,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/route_names.dart';
 import '../../../../core/utils/constants/app_colors.dart';
 import '../../chart_engine/ui/screen/chart_screen.dart';
 import '../../chart_engine/ui/widgets/settings/chart_settings_sheet.dart';
@@ -40,33 +42,25 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
-      ref
-          .read(marketDetailsTabProvider.notifier)
-          .setTab(0);
+      ref.read(marketDetailsTabProvider.notifier).setTab(0);
     });
-
-     }
+  }
 
   @override
   void dispose() {
     _pageController.dispose();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
     final tickerAsync = ref.watch(tickerProvider(widget.symbol));
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final selectedTab = ref.watch(marketDetailsTabProvider);
 
-
-
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.symbol),
-        centerTitle: false,
-      ),
-      body:
-      tickerAsync.when(
+      appBar: AppBar(title: Text(widget.symbol), centerTitle: false),
+      body: tickerAsync.when(
         loading: () => const Center(child: Text("Connecting....")),
         error: (e, _) => Center(
           child: Text(
@@ -75,19 +69,21 @@ class _MarketDetailScreenState extends ConsumerState<MarketDetailScreen> {
           ),
         ),
         data: (ticker) {
-
           final activeIndicators = ref.watch(activeIndicatorsProvider);
-final chartHeight = ChartConfig.mainChartHeight
-          + ChartConfig.timeAxisHeight
-          + (activeIndicators.length * ChartConfig.chartPanelHeight);
+          final chartHeight =
+              ChartConfig.mainChartHeight +
+              ChartConfig.timeAxisHeight +
+              (activeIndicators.length * ChartConfig.chartPanelHeight);
 
           return SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 4.h,
+                  ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -96,19 +92,19 @@ final chartHeight = ChartConfig.mainChartHeight
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            PriceSection(ticker: ticker,),
-                            SizedBox(height: 8.h,),
+                            PriceSection(ticker: ticker),
+                            SizedBox(height: 8.h),
                             Row(
                               children: [
                                 Text(
                                   "Bid : ",
                                   style: TextStyle(
                                     fontSize: 12.sp,
-                                    color: isDark ? Colors.grey.shade400 : Colors
-                                        .grey.shade600,
+                                    color: isDark
+                                        ? Colors.grey.shade400
+                                        : Colors.grey.shade600,
                                   ),
                                 ),
-
 
                                 Text(
                                   "${ticker.bid}",
@@ -118,97 +114,80 @@ final chartHeight = ChartConfig.mainChartHeight
                                   ),
                                 ),
                               ],
-                            )
+                            ),
                           ],
                         ),
                       ),
                       SizedBox(width: 10.w),
                       Expanded(flex: 3, child: StatsSection(data: ticker)),
-
                     ],
                   ),
                 ),
-                Divider(
-                  color: isDark
-                      ? AppColors.blue
-                      : AppColors.black,
-                ),
+                Divider(color: isDark ? AppColors.blue : AppColors.black),
 
+                Padding(
+                  padding: const EdgeInsets.only(left: 2.0, right: 4),
+                  child: Row(
+                    children: [
+                      Expanded(child: IntervalBar()),
 
-
-                    Padding(
-                      padding: const EdgeInsets.only(left: 2.0, right: 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                              child: IntervalBar()
+                      GestureDetector(
+                        onTap: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => const ChartSettingsSheet(),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 4,
                           ),
-
-                          GestureDetector(
-                            onTap: () {
-                              showModalBottomSheet(
-                                context: context,
-                                isScrollControlled: true,
-                                backgroundColor: Colors.transparent,
-                                builder: (_) => const ChartSettingsSheet(),
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? AppColors.blue.withOpacity(0.08)
-                                    : AppColors.white,
-                                borderRadius: BorderRadius.circular(8.r),
-                                border: Border.all(
-                                  color: isDark
-                                      ? AppColors.blue.withOpacity(0.4)
-                                      : Colors.grey.withOpacity(0.4),
-                                ),
-                                boxShadow: isDark
-                                    ? []
-                                    : [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.05),
-                                    blurRadius: 8,
-                                    spreadRadius: 2,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: Icon(
-                              CupertinoIcons.slider_horizontal_3,
-                              size: 14,
-                              color: isDark ? AppColors.white : AppColors.black,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? AppColors.blue.withOpacity(0.08)
+                                : AppColors.white,
+                            borderRadius: BorderRadius.circular(8.r),
+                            border: Border.all(
+                              color: isDark
+                                  ? AppColors.blue.withOpacity(0.4)
+                                  : Colors.grey.withOpacity(0.4),
                             ),
+                            boxShadow: isDark
+                                ? []
+                                : [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.05),
+                                      blurRadius: 8,
+                                      spreadRadius: 2,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
                           ),
-                          )
-                        ],
+                          child: Icon(
+                            CupertinoIcons.slider_horizontal_3,
+                            size: 14,
+                            color: isDark ? AppColors.white : AppColors.black,
+                          ),
+                        ),
                       ),
-                    ),
-
-
-
-
-
-                const SizedBox(height: 8,),
-
-                SizedBox(
-                  height: chartHeight,
-                  child: CustomChartScreen(
-                    symbol: widget.symbol,
+                    ],
                   ),
                 ),
 
-                const SizedBox(height: 2,),
+                const SizedBox(height: 8),
+
+                SizedBox(
+                  height: chartHeight,
+                  child: CustomChartScreen(symbol: widget.symbol),
+                ),
+
+                const SizedBox(height: 2),
 
                 IndicatorEnableDisable(),
-                const SizedBox(height: 8,),
-
-
-
-
-
+                const SizedBox(height: 8),
 
                 MarketDetailsTabs(
                   selectedIndex: selectedTab,
@@ -221,12 +200,7 @@ final chartHeight = ChartConfig.mainChartHeight
                     );
                   },
                 ),
-                Divider(
-                  color: isDark
-                      ? AppColors.blue
-                      : AppColors.black,
-                ),
-
+                Divider(color: isDark ? AppColors.blue : AppColors.black),
 
                 SizedBox(
                   height: 650,
@@ -239,19 +213,42 @@ final chartHeight = ChartConfig.mainChartHeight
                     },
 
                     children: [
-                    OrderBookTab(symbol: widget.symbol),
-                     DepthTab(symbol: widget.symbol),
-                     TradeTab(symbol: widget.symbol),
-                    InfoTab(symbol: widget.symbol)
+                      OrderBookTab(symbol: widget.symbol),
+                      DepthTab(symbol: widget.symbol),
+                      TradeTab(symbol: widget.symbol),
+                      InfoTab(symbol: widget.symbol),
                     ],
                   ),
                 ),
-
-
               ],
             ),
           );
         },
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              onPressed: () {
+                context.goNamed(RouteNames.tradeName);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blue,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text(
+                'Trade',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

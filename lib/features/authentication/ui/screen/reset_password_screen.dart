@@ -107,7 +107,7 @@ class _ResetPasswordScreenState
                 ),
                 const SizedBox(height: 30),
 
-                TradeTextField(
+                AppTextField(
                   height: 52,
                   dark: dark,
                   controller: _passwordController,
@@ -138,7 +138,7 @@ class _ResetPasswordScreenState
                 ),
                 const SizedBox(height: 20),
 
-                TradeTextField(height: 52,
+                AppTextField(height: 52,
                   dark: dark,
                   controller: _confirmPasswordController,
                   onChanged: (_) {},

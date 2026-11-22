@@ -42,8 +42,8 @@ class RouteNames {
   static const String customIndicatorName = 'CustomIndicator';
 
   // Trading history
-  static const String tradingHistory = '/trading-history';
-  static const String tradingHistoryName = 'TradingHistory';
+  static const String orderCenter = '/trading-history';
+  static const String orderCenterName = 'TradingHistory';
 
   // Terms & Conditions
   static const String termsCondition = '/terms-condition';
@@ -91,4 +91,19 @@ class RouteNames {
 
   static const String resetPassword = '/reset-password';
   static const String resetPasswordName = 'ResetPassword';
+
+  static const String moreServices = '/more-services';
+  static const String moreServicesName = 'MoreServices';
+
+  // Rewards Hub
+  static const String rewards = '/rewards';
+  static const String rewardsName = 'Rewards';
+
+  static const String referral = '/referral';
+  static const String referralName = 'Referral';
+
+  static const String contactUs = '/contact-us';
+  static const String contactUsName = 'ContactUs';
+
+
 }

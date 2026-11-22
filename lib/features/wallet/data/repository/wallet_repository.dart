@@ -14,6 +14,7 @@ class WalletRepository {
   }) async {
     final response = await _getMethod.getRequest(
       endpoint: '${ApiUrls.walletOverview}/$accountId',
+      requireAuth: true
     );
 
     return WalletOverviewModel.fromJson(
@@ -34,6 +35,7 @@ class WalletRepository {
         'limit': limit,
         'offset': offset,
       },
+      requireAuth: true
     );
 
     return WalletTransactionsResponseModel.fromJson(
@@ -54,6 +56,7 @@ class WalletRepository {
         'limit': limit,
         'offset': offset,
       },
+      requireAuth: true
     );
 
     return WalletTradeHistoryResponseModel.fromJson(

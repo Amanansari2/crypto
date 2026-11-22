@@ -1,4 +1,3 @@
-import 'package:crypto_app/core/utils/helpers/logger_helper.dart';
 import 'package:crypto_app/features/market/data/models/market_response_model.dart';
 import 'package:crypto_app/features/market/ui/shimmers/coin_view_shimmer.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +7,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../core/utils/constants/app_colors.dart';
+import '../../../../shared/providers/app_provider.dart';
+import '../../provider/market_provider.dart';
 import '../shimmers/pagination_coin_view_shimmer.dart';
 
 class AsyncCoinsView extends StatelessWidget {
@@ -294,6 +295,7 @@ class PremiumCoinCard extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  FavoriteHeartButton(coin: coin),
                 ],
               ),
 
@@ -490,5 +492,97 @@ class PremiumCoinCard extends ConsumerWidget {
     }
 
     return value.toStringAsFixed(2);
+  }
+}
+
+
+
+
+class FavoriteHeartButton extends ConsumerStatefulWidget {
+  final dynamic coin;
+
+  const FavoriteHeartButton({
+    super.key,
+    required this.coin,
+  });
+
+  @override
+  ConsumerState<FavoriteHeartButton> createState() =>
+      _FavoriteHeartButtonState();
+}
+
+class _FavoriteHeartButtonState
+    extends ConsumerState<FavoriteHeartButton> {
+  bool _isLoading = false;
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(currentUserProvider);
+
+    final token = ref.read(localStorageProvider).getToken();
+    final isLoggedIn = token != null && token.trim().isNotEmpty;
+
+    if (!isLoggedIn) {
+      return const SizedBox.shrink();
+    }
+
+    final favoriteSymbols = ref.watch(favoriteSymbolsProvider);
+
+    final isFavorite = favoriteSymbols.contains(
+      widget.coin.symbol.toString().toUpperCase(),
+    );
+
+    return IconButton(
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(
+        minWidth: 36,
+        minHeight: 36,
+      ),
+      onPressed: _isLoading ? null : _toggleFavorite,
+      icon: _isLoading
+          ? const SizedBox(
+        height: 18,
+        width: 18,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      )
+          : Icon(
+        isFavorite ? Icons.favorite : Icons.favorite_border,
+        color: isFavorite ? Colors.red : Colors.grey,
+        size: 22,
+      ),
+    );
+  }
+
+  Future<void> _toggleFavorite() async {
+    setState(() => _isLoading = true);
+
+    try {
+      final newStatus = await ref
+          .read(marketRepositoryProvider)
+          .toggleFavorite(widget.coin.symbol);
+
+      if (!mounted) return;
+
+      ref.read(favoriteSymbolsProvider.notifier).updateFavorite(
+        widget.coin.symbol,
+        newStatus,
+      );
+
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.toString().replaceFirst('Exception: ', ''),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 }

@@ -2,8 +2,11 @@ import 'package:crypto_app/features/trade/ui/widgets/order_form/trade_buttons.da
 import 'package:crypto_app/features/trade/ui/widgets/text_field/trade_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../../app/router/route_names.dart';
 import '../../../../../core/utils/constants/app_colors.dart';
+import '../../../../../shared/providers/app_provider.dart';
 import '../../../data/providers/home_ticker_provider.dart';
 import '../../../data/providers/limit_order_provider.dart';
 import '../../../data/providers/order_calculation_provider.dart';
@@ -74,6 +77,8 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
 
   @override
   Widget build(BuildContext context) {
+    final isLoggedIn =
+        (ref.read(localStorageProvider).getToken() ?? '').isNotEmpty;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final tickerAsync = ref.watch(homeTickerProvider(widget.symbol));
     final calculationState = ref.watch(orderCalculationProvider);
@@ -95,7 +100,7 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
         tickerAsync.when(
           data: (ticker) {
             _setTickerPrice(ticker.lastPrice);
-            return TradeTextField(
+            return AppTextField(
               dark: dark,
               labelText: 'Price USDT',
               controller: priceController,
@@ -103,7 +108,7 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
             );
           },
           error: (_, __) {
-            return TradeTextField(
+            return AppTextField(
               dark: dark,
               labelText: 'Price USDT',
               controller: priceController,
@@ -111,7 +116,7 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
             );
           },
           loading: () {
-            return TradeTextField(
+            return AppTextField(
               dark: dark,
               labelText: 'Price USDT',
               controller: priceController,
@@ -122,7 +127,7 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
 
         const SizedBox(height: 8),
 
-        TradeTextField(
+        AppTextField(
           hideAffixesWhenTyping: true,
           dark: dark,
           controller: _amountController,
@@ -237,7 +242,7 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
         ),
 
         const SizedBox(height: 12),
-
+        if (isLoggedIn)
         TradeButtons(
           onBuy: () {
             final price = double.tryParse(priceController.text) ?? 0;
@@ -253,7 +258,27 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
                 .read(limitOrderProvider.notifier)
                 .placeSellOrder(widget.symbol, price);
           },
-        ),
+        )
+        else
+          SizedBox(
+            width: double.infinity,
+            height: 56,
+            child: ElevatedButton(
+              onPressed: () => context.goNamed(RouteNames.signInName),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blue,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                'Login',
+                style: TextStyle(fontSize: 16),
+              ),
+            ),
+          ),
+
 
         if (limitOrderState.error != null) ...[
           const SizedBox(height: 8),

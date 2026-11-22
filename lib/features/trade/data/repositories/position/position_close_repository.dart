@@ -20,6 +20,7 @@ class PositionCloseRepository {
         'side': side,
         'quantity': quantity,
       },
+      requireAuth: true
     );
 
     return response.data as Map<String, dynamic>;

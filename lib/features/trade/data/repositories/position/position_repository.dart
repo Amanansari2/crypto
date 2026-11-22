@@ -10,6 +10,7 @@ class PositionRepository {
       ) async {
     final response = await _getMethod.getRequest(
       endpoint: '${ApiUrls.tradingPositions}/$accountId',
+      requireAuth: true
     );
 
     final positions = response.data['positions'] as List;

@@ -36,163 +36,162 @@ class IndicatorSettingsSheet extends StatelessWidget {
           ),
         ),
       ),
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-
-
-
-          _SectionTitle(
-            title: 'Main Indicators',
-          ),
-
-          _IndicatorTile(
-            title: 'MA',
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => const MaSettingSheet(),
-              );
-            },
-          ),
-
-          _IndicatorTile(
-            title: 'EMA',
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => const EmaSettingSheet(),
-              );
-            },
-          ),
-
-          _IndicatorTile(
-            title: 'BOLL',
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => const BollSettingSheet(),
-              );
-            },
-          ),
-
-          const SizedBox(height: 10),
-
-          Divider(
-            height: 1,
-            color: Colors.grey.withOpacity(.2),
-          ),
-
-          const SizedBox(height: 10),
-
-          _SectionTitle(
-            title: 'Sub Indicators',
-          ),
-
-          _IndicatorTile(
-            title: 'VOL',
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => const VolumeSettingSheet(),
-              );
-            },
-          ),
-
-          _IndicatorTile(
-            title: 'MACD',
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => const MacdSettingsSheet(),
-              );
-            },
-          ),
-
-          _IndicatorTile(
-            title: 'KDJ',
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => const KdjSettingSheet(),
-              );
-            },
-          ),
-
-          _IndicatorTile(
-            title: 'RSI',
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => const RsiSettingsSheet(),
-              );
-            },
-          ),
-
-          _IndicatorTile(
-            title: 'ROC',
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => const RocSettingSheet(),
-              );
-            },
-          ),
-
-          _IndicatorTile(
-            title: 'WR',
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => const WrSettingSheet(),
-              );
-            },
-          ),
-
-          _IndicatorTile(
-            title: 'OBV',
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => const ObvSettingSheet(),
-              );
-            },
-          ),
-
-          _IndicatorTile(
-            title: 'StochRSI',
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => const StochRsiSettingsSheet(),
-              );
-            },
-          ),
-
-          const SizedBox(height: 20),
-        ],
+      body: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SectionTitle(
+              title: 'Main Indicators',
+            ),
+        
+            _IndicatorTile(
+              title: 'MA',
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => const MaSettingSheet(),
+                );
+              },
+            ),
+        
+            _IndicatorTile(
+              title: 'EMA',
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => const EmaSettingSheet(),
+                );
+              },
+            ),
+        
+            _IndicatorTile(
+              title: 'BOLL',
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => const BollSettingSheet(),
+                );
+              },
+            ),
+        
+            const SizedBox(height: 10),
+        
+            Divider(
+              height: 1,
+              color: Colors.grey.withOpacity(.2),
+            ),
+        
+            const SizedBox(height: 10),
+        
+            _SectionTitle(
+              title: 'Sub Indicators',
+            ),
+        
+            _IndicatorTile(
+              title: 'VOL',
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => const VolumeSettingSheet(),
+                );
+              },
+            ),
+        
+            _IndicatorTile(
+              title: 'MACD',
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => const MacdSettingsSheet(),
+                );
+              },
+            ),
+        
+            _IndicatorTile(
+              title: 'KDJ',
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => const KdjSettingSheet(),
+                );
+              },
+            ),
+        
+            _IndicatorTile(
+              title: 'RSI',
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => const RsiSettingsSheet(),
+                );
+              },
+            ),
+        
+            _IndicatorTile(
+              title: 'ROC',
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => const RocSettingSheet(),
+                );
+              },
+            ),
+        
+            _IndicatorTile(
+              title: 'WR',
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => const WrSettingSheet(),
+                );
+              },
+            ),
+        
+            _IndicatorTile(
+              title: 'OBV',
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => const ObvSettingSheet(),
+                );
+              },
+            ),
+        
+            _IndicatorTile(
+              title: 'StochRSI',
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => const StochRsiSettingsSheet(),
+                );
+              },
+            ),
+        
+            const SizedBox(height: 20),
+          ],
+        ),
       ),
     );
   }
@@ -255,7 +254,7 @@ class _IndicatorTile extends StatelessWidget {
               child: Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: 12,
                   fontWeight:
                   FontWeight.bold,
                 ),

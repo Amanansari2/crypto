@@ -119,7 +119,7 @@ class _PartialCloseBottomSheetState
 
                   const SizedBox(height: 6),
 
-                  TradeTextField(
+                  AppTextField(
                     dark: dark,
                     controller: _quantityController,
                     hintText: 'Enter quantity',

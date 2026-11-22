@@ -49,6 +49,8 @@ dependencies:
   syncfusion_flutter_charts: ^30.2.7
   font_awesome_flutter: ^11.0.0
   package_info_plus: ^8.3.1
+  flutter_native_splash: ^2.4.7
+
 
  
 
@@ -105,3 +107,20 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+
+flutter_native_splash:
+  color: "#FFFFFF"
+  color_dark: "#000000"
+
+  image: assets/background/splash.png
+  image_dark: assets/background/splash.png
+
+  android: true
+  ios: true
+
+  android_12:
+    color: "#FFFFFF"
+    color_dark: "#000000"
+    image: assets/background/splash.png
+    image_dark: assets/background/splash.png

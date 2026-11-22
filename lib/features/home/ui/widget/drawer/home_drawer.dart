@@ -36,10 +36,14 @@ class HomeDrawer extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final user = ref.read(currentUserProvider);
-    final token = ref.read(localStorageProvider).getToken();
+    final user = ref.watch(currentUserProvider);
+    // final token = ref.read(localStorageProvider).getToken();
 
-    final isLoggedIn = token != null && token.trim().isNotEmpty;
+    // final isLoggedIn = token != null && token.trim().isNotEmpty;
+
+    final isLoggedIn = user != null &&
+        user['uid'] != null &&
+        user['uid'].toString().isNotEmpty;
 
     final selectedTheme = ref.watch(themeProvider);
 
@@ -55,7 +59,7 @@ class HomeDrawer extends ConsumerWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          _buildHeader(context, ref),
+          _buildHeader(context, ref,  user,),
 
           SizedBox(height: 16.h),
 
@@ -381,8 +385,8 @@ class HomeDrawer extends ConsumerWidget {
     return result ?? false;
   }
 
-  Widget _buildHeader(BuildContext context, WidgetRef ref) {
-    final user = ref.read(currentUserProvider);
+  Widget _buildHeader(BuildContext context, WidgetRef ref,  Map<String, dynamic>? user,) {
+    // final user = ref.watch(currentUserProvider);
     final firstName = user?['first_name']?.toString() ?? '';
     final lastName = user?['last_name']?.toString() ?? '';
     final uid = user?['uid']?.toString() ?? '';

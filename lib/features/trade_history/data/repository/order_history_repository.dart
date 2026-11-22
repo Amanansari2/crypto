@@ -17,6 +17,7 @@ class OrderHistoryRepository {
         'page': page,
         'limit': limit,
       },
+      requireAuth: true
     );
 
     return OrderHistoryResponseModel.fromJson(

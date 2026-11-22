@@ -165,7 +165,7 @@ class _ForgotPasswordScreenState
 
                 const SizedBox(height: 30),
 
-                TradeTextField(
+                AppTextField(
                   dark: isDark,
                   controller: _emailController,
                   hintText: 'Email Address',

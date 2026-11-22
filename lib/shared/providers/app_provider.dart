@@ -14,5 +14,13 @@ final localStorageProvider = Provider<LocalStorageService>((ref) {
 });
 
 final currentUserProvider = Provider<Map<String, dynamic>?>((ref) {
-  return ref.watch(localStorageProvider).getUser();
+  final storage = ref.watch(localStorageProvider);
+
+  final token = storage.getToken();
+
+  if (token == null || token.trim().isEmpty) {
+    return null;
+  }
+
+  return storage.getUser();
 });
