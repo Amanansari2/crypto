@@ -26,12 +26,24 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
   late final TextEditingController priceController;
 
   late final TextEditingController _amountController;
+  ProviderSubscription<LimitOrderState>? _orderSubscription;
 
   @override
   void initState() {
     super.initState();
     priceController = TextEditingController();
     _amountController = TextEditingController();
+
+    _orderSubscription = ref.listenManual(
+      limitOrderProvider,
+          (previous, next) {
+        if (previous?.isLoading == true &&
+            next.isLoading == false &&
+            next.response?.success == true) {
+          _amountController.clear();
+        }
+      },
+    );
 
     Future.microtask(() {
       final leverage = ref.read(tradeHomeProvider).leverage;
@@ -44,6 +56,7 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
 
   @override
   void dispose() {
+    _orderSubscription?.close();
     priceController.dispose();
     _amountController.dispose();
     super.dispose();

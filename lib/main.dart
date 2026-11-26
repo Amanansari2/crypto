@@ -1,7 +1,4 @@
-
-
-
-
+import 'dart:ui';
 import 'package:crypto_app/shared/providers/app_provider.dart';
 import 'package:crypto_app/shared/services/local_storage_service.dart';
 import 'package:flutter/material.dart';
@@ -44,7 +41,12 @@ Future<void> _handleUnauthorized(
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // final stopwatch = Stopwatch()..start();
+
+  // debugPrint('[STARTUP] Binding initialized');
+
   final prefs = await SharedPreferences.getInstance();
+  // debugPrint('STARTUP: SharedPreferences ${stopwatch.elapsedMilliseconds} ms');
   final localStorage = LocalStorageService(prefs);
 
   DioClient.initialize(
@@ -62,6 +64,20 @@ void main() async {
     onUnauthorized: () => _handleUnauthorized(localStorage),
   );
 
+  // debugPrint('STARTUP: Before runApp ${stopwatch.elapsedMilliseconds} ms');
+  //
+  // FlutterError.onError = (details) {
+  //   FlutterError.presentError(details);
+  //   debugPrint('[STARTUP ERROR] ${details.exception}');
+  //   debugPrint('${details.stack}');
+  // };
+
+  // PlatformDispatcher.instance.onError = (error, stack) {
+  //   debugPrint('[STARTUP FATAL] $error');
+  //   debugPrint('$stack');
+  //   return false;
+  // };
+
   runApp(
     ProviderScope(
       overrides: [
@@ -71,5 +87,8 @@ void main() async {
       child: const MyApp(),
     ),
   );
+  // debugPrint(
+  //   '[STARTUP] runApp called: ${stopwatch.elapsedMilliseconds} ms',
+  // );
 }
 

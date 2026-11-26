@@ -101,6 +101,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // debugPrint('[STARTUP] OnboardingScreen build START');
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final background = isDark

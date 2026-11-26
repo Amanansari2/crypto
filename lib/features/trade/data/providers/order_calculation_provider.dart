@@ -183,6 +183,14 @@ class OrderCalculationNotifier
       sliderPercent: sliderPercent,
     );
   }
+  void clearAmount() {
+    state = state.copyWith(
+      amount: 0,
+      sliderPercent: 0,
+    );
+
+    _calculate();
+  }
 
   void clear() {
     state = const OrderCalculationState(

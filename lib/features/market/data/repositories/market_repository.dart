@@ -1,28 +1,23 @@
 import '../../../../core/network/methods/get_method.dart';
 import '../../../../core/network/methods/post_method.dart';
 import '../../../../core/utils/constants/api_urls.dart';
-import '../../../../shared/services/local_storage_service.dart';
 import '../models/market_response_model.dart';
 
 class MarketRepository {
   final GetMethod _get = GetMethod();
   final PostMethod _post = PostMethod();
-  final LocalStorageService _localStorageService;
 
-  MarketRepository(this._localStorageService);
+
+  MarketRepository();
 
   Future<MarketResponseModel> _fetch(
     String endpoint, {
     Map<String, dynamic>? query,
   }) async {
-    final token = _localStorageService.getToken();
     final response = await _get.getRequest(
       endpoint: endpoint,
       queryParams: query,
       requireAuth: false,
-      customHeaders: token != null && token.trim().isNotEmpty
-          ? {'Authorization': 'Bearer ${token.trim()}'}
-          : null,
     );
 
     return MarketResponseModel.fromJson(response.data);
@@ -41,25 +36,23 @@ class MarketRepository {
   Future<MarketResponseModel> getLosersCoins() => _fetch(ApiUrls.losers);
 
   Future<MarketResponseModel> getNewCoins() => _fetch(ApiUrls.newCoins);
-  Future<MarketResponseModel> getFavoriteCoins() => _fetch(ApiUrls.favorites);
+  Future<MarketResponseModel> getFavoriteCoins()  async {
+    final response = await _get.getRequest(
+      endpoint: ApiUrls.favorites,
+      requireAuth: true,
+    );
+    return MarketResponseModel.fromJson(response.data);
+  }
 
 
   Future<bool> toggleFavorite(String symbol) async {
-    final token = _localStorageService.getToken();
-
-    if (token == null || token.trim().isEmpty) {
-      throw Exception('Please login to manage favourites');
-    }
 
     final response = await _post.postRequest(
       endpoint: ApiUrls.toggleFavorite,
       data: {
         'symbol': symbol,
       },
-      requireAuth: false,
-      customHeaders: {
-        'Authorization': 'Bearer ${token.trim()}',
-      },
+      requireAuth: true,
     );
 
     final responseData = response.data as Map<String, dynamic>;

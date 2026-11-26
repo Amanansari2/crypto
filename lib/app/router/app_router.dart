@@ -5,6 +5,7 @@ import 'package:crypto_app/features/market/ui/screens/market_detail_screen.dart'
 import 'package:crypto_app/features/market/ui/screens/market_screen.dart';
 import 'package:crypto_app/features/trade/ui/screen/trade_screen.dart';
 import 'package:crypto_app/features/wallet/ui/wallet_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -71,6 +72,8 @@ class AppRouter {
 final routerProvider = Provider<GoRouter>((ref) {
 
   final storage = ref.watch(localStorageProvider);
+  final onboardingSeen = storage.isOnboardingSeen();
+  final token = storage.getToken();
 
   final initialLocation = !storage.isOnboardingSeen()
       ? RouteNames.onboarding
@@ -78,9 +81,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ? RouteNames.home
       : RouteNames.signIn);
 
+  // debugPrint('[STARTUP] Onboarding seen: $onboardingSeen');
+  // debugPrint('[STARTUP] Token exists: ${token?.isNotEmpty == true}');
+  // debugPrint('[STARTUP] Initial route: $initialLocation');
+
   return GoRouter(
     initialLocation: initialLocation,
-    debugLogDiagnostics: true,
+    debugLogDiagnostics: kDebugMode,
     navigatorKey: AppRouter.rootNavigatorKey,
     redirect: (context, state){
       final token = storage.getToken();

@@ -24,6 +24,7 @@ class MarketOrderForm extends ConsumerStatefulWidget {
 
 class _MarketOrderFormState extends ConsumerState<MarketOrderForm> {
   late final TextEditingController _amountController;
+  ProviderSubscription<MarketOrderState>? _orderSubscription;
 
   @override
   void initState() {
@@ -35,6 +36,17 @@ class _MarketOrderFormState extends ConsumerState<MarketOrderForm> {
 
       ref.read(orderCalculationProvider.notifier).setLeverage(leverage);
     });
+
+    _orderSubscription = ref.listenManual(
+      marketOrderProvider,
+          (previous, next) {
+        if (previous?.isLoading == true &&
+            next.isLoading == false &&
+            next.response?.success == true) {
+          _amountController.clear();
+        }
+      },
+    );
 
     _listenToTicker(widget.symbol);
   }
@@ -52,8 +64,12 @@ class _MarketOrderFormState extends ConsumerState<MarketOrderForm> {
     );
   }
 
+
+
+
   @override
   void dispose() {
+    _orderSubscription?.close();
     _amountController.dispose();
     super.dispose();
   }

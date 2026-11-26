@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:crypto_app/features/market/chart_engine/core/models/interval_model.dart';
 import 'package:crypto_app/features/market/chart_engine/providers/viewport_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,8 +28,15 @@ class CandleLoadingMore extends Notifier<bool> {
 }
 
 class CandleNotifier extends AsyncNotifier<List<CandleModel>> {
-  late final CandleRestSource _source;
-  late final TradingBackendSocketService _socket;
+  // late final CandleRestSource _source;
+  // late final TradingBackendSocketService _socket;
+
+
+  late final CandleRestSource _source = CandleRestSource();
+
+  late final TradingBackendSocketService _socket = TradingBackendSocketService();
+
+  StreamSubscription? _klineSubscription;
 
    String _symbol = "BTCUSDT";
 
@@ -41,20 +50,20 @@ class CandleNotifier extends AsyncNotifier<List<CandleModel>> {
 
   @override
   Future<List<CandleModel>> build() async {
-    _source = CandleRestSource();
-    _socket = TradingBackendSocketService();
-
     final selectedInterval = ref.read(selectedIntervalProvider);
     _interval = selectedInterval.value;
 
     ref.onDispose(() {
+      _klineSubscription?.cancel();
       _socket.unsubscribeKlines(
         _symbol,
         _interval,
       );
     });
 
-    _socket.messages
+    await _klineSubscription?.cancel();
+
+    _klineSubscription = _socket.messages
         .where(
           (message) =>
       message['type'] == 'KLINE' &&
@@ -63,18 +72,33 @@ class CandleNotifier extends AsyncNotifier<List<CandleModel>> {
         .listen((message) {
       final data = message['data'];
 
-      if (data['symbol'] != _symbol) {
-        return;
-      }
+      if (data['symbol'] != _symbol) return;
+      if (data['interval'] != _interval) return;
 
-      if (data['interval'] != _interval) {
-        return;
-      }
-
-      addLiveCandle(
-        CandleModel.fromJson(data),
-      );
+      addLiveCandle(CandleModel.fromJson(data));
     });
+
+    // _socket.messages
+    //     .where(
+    //       (message) =>
+    //   message['type'] == 'KLINE' &&
+    //       message['data'] != null,
+    // )
+    //     .listen((message) {
+    //   final data = message['data'];
+    //
+    //   if (data['symbol'] != _symbol) {
+    //     return;
+    //   }
+    //
+    //   if (data['interval'] != _interval) {
+    //     return;
+    //   }
+    //
+    //   addLiveCandle(
+    //     CandleModel.fromJson(data),
+    //   );
+    // });
 
     return await loadInitial();
 

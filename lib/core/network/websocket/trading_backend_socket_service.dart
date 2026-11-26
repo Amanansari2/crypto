@@ -168,14 +168,14 @@ class TradingBackendSocketService
       ) {
     final normalizedSymbol = symbol.toUpperCase();
     final normalizedOwner = owner.toUpperCase();
+    // Connect first, before adding the new subscription.
+    connect();
 
     final owners = _sharedMarketDataSubscriptions.putIfAbsent(normalizedSymbol, () => <String>{},);
 
     final wasEmpty = owners.isEmpty;
 
     owners.add(normalizedOwner);
-
-    connect();
 
     // Send to backend only when the first owner subscribes.
     if (wasEmpty && _channel != null) {

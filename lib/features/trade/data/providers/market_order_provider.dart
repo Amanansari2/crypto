@@ -142,13 +142,25 @@ class MarketOrderNotifier extends Notifier<MarketOrderState> {
     );
 
     try {
-      final response =
-      await _repository.placeMarketOrder(request);
+      final response = await _repository.placeMarketOrder(request);
+
+      if (!response.success) {
+        state = state.copyWith(
+          isLoading: false,
+          error: 'Order placement failed',
+          clearResponse: true,
+        );
+        return;
+      }
 
       state = state.copyWith(
         isLoading: false,
         response: response,
       );
+
+
+      ref.read(orderCalculationProvider.notifier).clearAmount();
+
       await ref.read(positionProvider.notifier).getOpenPositions(tradingUid);
     } catch (e) {
       state = state.copyWith(

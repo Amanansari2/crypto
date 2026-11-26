@@ -35,8 +35,8 @@ android {
 
     defaultConfig {
         applicationId = "com.terminal.trade"
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        minSdk = 24
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

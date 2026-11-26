@@ -490,7 +490,7 @@ class PositionCard extends ConsumerWidget {
                         side: closeSide,
                         quantity: quantity,
                       );
-
+                  if (!context.mounted) return;
                   final closeState = ref.read(positionCloseProvider);
 
                   if (!context.mounted) {
@@ -507,6 +507,9 @@ class PositionCard extends ConsumerWidget {
                   await ref
                       .read(tradingAccountProvider.notifier)
                       .getTradingAccount(position.accountId);
+
+                  if (!context.mounted) return;
+
 
                   await ref
                       .read(positionProvider.notifier)
@@ -585,10 +588,8 @@ class PositionCard extends ConsumerWidget {
 
                   await ref
                       .read(tradingAccountProvider.notifier)
-                      .getTradingAccount(
-                      position.accountId
-                  );
-
+                      .getTradingAccount(position.accountId);
+                  if (!context.mounted) return;
                   await ref
                       .read(positionProvider.notifier)
                       .getOpenPositions(position.accountId);

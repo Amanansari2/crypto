@@ -146,10 +146,22 @@ class LimitOrderNotifier extends Notifier<LimitOrderState> {
       final response =
       await _repository.placeLimitOrder(request);
 
+      if (!response.success) {
+        state = state.copyWith(
+          isLoading: false,
+          error: 'Limit order placement failed',
+          clearResponse: true,
+        );
+        return;
+      }
+
       state = state.copyWith(
         isLoading: false,
         response: response,
       );
+
+      ref.read(orderCalculationProvider.notifier).clearAmount();
+
       await ref
           .read(limitOpenOrderProvider.notifier)
           .getOpenLimitOrders(request.accountId);

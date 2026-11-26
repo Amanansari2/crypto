@@ -23,8 +23,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    debugPrint('[LOGIN] build START');
     final loginState = ref.watch(loginProvider);
+    debugPrint('[LOGIN] loginProvider watch completed');
     final notifier = ref.read(loginProvider.notifier);
+    debugPrint('[LOGIN] notifier read completed');
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final background =
@@ -55,7 +58,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         },
       );
     });
-
+    debugPrint('[LOGIN] Scaffold creation START');
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
@@ -65,7 +68,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - 28,
+                  minHeight:  constraints.maxHeight.isFinite
+                      ? (constraints.maxHeight - 28).clamp(0.0, double.infinity)
+                      : 0.0,
                 ),
                 child: Form(
                   key: _formKey,

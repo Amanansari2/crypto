@@ -1,14 +1,12 @@
 import 'package:crypto_app/core/utils/helpers/logger_helper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../shared/providers/app_provider.dart';
 import '../data/models/market_response_model.dart';
 import '../data/repositories/market_repository.dart';
 import '../enum/market_type.dart';
 
 final marketRepositoryProvider = Provider<MarketRepository>((ref) {
-        final localStorage = ref.read(localStorageProvider);
-        return MarketRepository(localStorage);
+        return MarketRepository();
       });
 
 final marketProvider =
