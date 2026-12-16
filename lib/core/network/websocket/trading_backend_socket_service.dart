@@ -58,12 +58,6 @@ class TradingBackendSocketService
 
     const url = ApiUrls.websocketUrl;
 
-    LogHelper.log(
-      "🔌 Connecting to backend WebSocket",
-    );
-
-    LogHelper.log("🌐 URL: $url",);
-
     try {
       final channel =
       WebSocketChannel.connect(
@@ -79,9 +73,6 @@ class TradingBackendSocketService
                 final data =
                 jsonDecode(event as String);
 
-                LogHelper.log(
-                  "📥 BACKEND WS: $data",
-                );
 
                 if (data is Map<String, dynamic>) {
                   _messageController.add(data);
@@ -147,10 +138,6 @@ class TradingBackendSocketService
 
     final encoded =
     jsonEncode(message);
-
-    LogHelper.log(
-      "📤 BACKEND WS: $encoded",
-    );
 
     _channel!.sink.add(encoded);
   }
@@ -221,12 +208,13 @@ class TradingBackendSocketService
 
 
 
-  void subscribeOrderBook(
-      String symbol,
-      String owner,
-      ) {
+
+  void subscribeOrderBook(String symbol, String owner) {
     final normalizedSymbol = symbol.toUpperCase();
     final normalizedOwner = owner.toUpperCase();
+
+    // Connect before adding the new subscription.
+    connect();
 
     final owners = _orderBookSubscriptions.putIfAbsent(
       normalizedSymbol,
@@ -237,9 +225,6 @@ class TradingBackendSocketService
 
     owners.add(normalizedOwner);
 
-    connect();
-
-    // Send to backend only when the first owner subscribes.
     if (wasEmpty && _channel != null) {
       send({
         "type": "SUBSCRIBE_ORDER_BOOK",
@@ -247,6 +232,7 @@ class TradingBackendSocketService
       });
     }
   }
+
 
 
   void unsubscribeOrderBook(

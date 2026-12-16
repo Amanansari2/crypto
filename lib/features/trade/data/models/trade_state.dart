@@ -3,21 +3,15 @@ import 'distribution_row.dart';
 class TradeState {
   final bool isIsolated;
   final int leverage;
-
   final String orderType;
-
   final double price;
   final double amount;
-
   final double sliderPercent;
-
   final bool reduceOnly;
   final bool tpSl;
-
   // final String advancedOrderType;
   final String triggerPriceType;
   final String triggerOrderType;
-
   final bool canOpenDistribution;
   final List<DistributionRow> distributionRows;
   final String selectedDistributionType;
@@ -26,6 +20,8 @@ class TradeState {
   final String? subOrderError;
   final String? amountError;
   final bool isRatio;
+  final String positionMode;
+  final bool isPositionModeLoaded;
 
   const TradeState({
     required this.isIsolated,
@@ -46,7 +42,9 @@ class TradeState {
     required this.maxPriceError,
     required this.subOrderError,
     required this.amountError,
-    required this.isRatio
+    required this.isRatio,
+    this.positionMode = 'ONE_WAY',
+    this.isPositionModeLoaded = false,
   });
 
   TradeState copyWith({
@@ -70,7 +68,9 @@ class TradeState {
     String? maxPriceError,
     String? subOrderError,
     String? amountError,
-    bool? isRatio
+    bool? isRatio,
+    String? positionMode,
+    bool? isPositionModeLoaded,
   }) {
     return TradeState(
       isIsolated: isIsolated ?? this.isIsolated,
@@ -87,12 +87,14 @@ class TradeState {
       canOpenDistribution: canOpenDistribution ?? this.canOpenDistribution,
       distributionRows: distributionRows ?? this.distributionRows,
       selectedDistributionType:
-          selectedDistributionType ?? this.selectedDistributionType,
+      selectedDistributionType ?? this.selectedDistributionType,
       minPriceError: minPriceError,
       maxPriceError: maxPriceError,
       subOrderError: subOrderError,
       amountError: amountError,
-      isRatio : isRatio ?? this.isRatio
+      isRatio : isRatio ?? this.isRatio,
+      positionMode: positionMode ?? this.positionMode,
+      isPositionModeLoaded: isPositionModeLoaded ?? this.isPositionModeLoaded,
     );
   }
 }

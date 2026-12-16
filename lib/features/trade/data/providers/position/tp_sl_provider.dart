@@ -1,9 +1,9 @@
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../repositories/position/tp_sl_repository.dart';
 
-final tpSlProvider =
-NotifierProvider<TpSlNotifier, TpSlState>(
+final tpSlProvider = NotifierProvider<TpSlNotifier, TpSlState>(
   TpSlNotifier.new,
 );
 
@@ -27,12 +27,8 @@ class TpSlState {
   }) {
     return TpSlState(
       isLoading: isLoading ?? this.isLoading,
-      response: clearResponse
-          ? null
-          : response ?? this.response,
-      error: clearError
-          ? null
-          : error ?? this.error,
+      response: clearResponse ? null : response ?? this.response,
+      error: clearError ? null : error ?? this.error,
     );
   }
 }
@@ -51,6 +47,12 @@ class TpSlNotifier extends Notifier<TpSlState> {
     required String tradeId,
     double? takeProfit,
     double? stopLoss,
+    String? takeProfitOrderType,
+    double? takeProfitLimitPrice,
+    String? stopLossOrderType,
+    double? stopLossLimitPrice,
+    String? takeProfitTriggerSource,
+    String? stopLossTriggerSource,
   }) async {
     state = state.copyWith(
       isLoading: true,
@@ -64,6 +66,12 @@ class TpSlNotifier extends Notifier<TpSlState> {
         tradeId: tradeId,
         takeProfit: takeProfit,
         stopLoss: stopLoss,
+        takeProfitOrderType: takeProfitOrderType,
+        takeProfitLimitPrice: takeProfitLimitPrice,
+        stopLossOrderType: stopLossOrderType,
+        stopLossLimitPrice: stopLossLimitPrice,
+        takeProfitTriggerSource: takeProfitTriggerSource,
+        stopLossTriggerSource: stopLossTriggerSource,
       );
 
       state = state.copyWith(

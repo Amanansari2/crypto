@@ -46,27 +46,6 @@ class CurrentPriceTile extends ConsumerWidget {
                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                  children: [
                    Text(
-                     "Last Price : ",
-                     style: TextStyle(
-                         fontSize: 10.sp,
-                         fontWeight: FontWeight.w500,
-                         color: dark ? AppColors.white : AppColors.black
-                     ),
-                   ),
-                   Text(
-                       _formatPrice(ticker.lastPrice),
-                      style: TextStyle(
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.bold,
-                        color: dark ? AppColors.white : AppColors.black
-                      ),
-                    ),
-                 ],
-               ),
-               Row(
-                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                 children: [
-                   Text(
                      "Best Bid : ",
                      style: TextStyle(
                          fontSize: 10.sp,

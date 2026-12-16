@@ -193,8 +193,9 @@ class OrderCalculationNotifier
   }
 
   void clear() {
-    state = const OrderCalculationState(
+    state =  OrderCalculationState(
       minimumLotSize: minimumLotSize,
+      priceType: state.priceType
     );
   }
 }

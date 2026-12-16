@@ -46,6 +46,13 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
     );
 
     Future.microtask(() {
+      final localStorage = ref.read(localStorageProvider);
+      final savedPriceType = localStorage.getPriceType();
+
+      ref
+          .read(orderCalculationProvider.notifier)
+          .setPriceType(savedPriceType);
+
       final leverage = ref.read(tradeHomeProvider).leverage;
 
       ref.read(orderCalculationProvider.notifier).setLeverage(leverage);

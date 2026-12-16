@@ -1,3 +1,4 @@
+import 'package:crypto_app/app/router/route_names.dart';
 import 'package:crypto_app/core/utils/constants/app_colors.dart';
 import 'package:crypto_app/features/trade/data/providers/order_calculation_provider.dart';
 import 'package:crypto_app/features/trade/data/providers/position/position_provider.dart';
@@ -7,12 +8,15 @@ import 'package:crypto_app/features/trade/ui/widgets/position/position_section.d
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../shared/providers/app_provider.dart';
 import '../../data/providers/trade_provider.dart';
 import '../../data/providers/trading_account_provider.dart';
 import '../widgets/bottom_sheets/coin_search_sheet.dart';
 import '../widgets/bottom_sheets/order_type_sheet.dart';
+import '../widgets/bottom_sheets/position_mode_sheet.dart';
+import '../widgets/bottom_sheets/trade_features_sheet.dart';
 import '../widgets/order_form/order_type_tile.dart';
 import '../widgets/order_form/trade_header.dart';
 import '../widgets/orderbook/order_book_widget.dart';
@@ -28,18 +32,53 @@ class _TradeScreenState extends ConsumerState<TradeScreen> {
   String? _accountId;
 
 
+  void _loadLeverageForSymbol(String symbol) {
+    final localStorage = ref.read(localStorageProvider);
+
+    final savedLeverage = localStorage.getLeverage(
+      symbol: symbol,
+    );
+
+    // Update TradeHeader state
+    ref.read(tradeHomeProvider.notifier).setLeverage(
+      savedLeverage,
+    );
+
+    // Update order calculations
+    ref.read(orderCalculationProvider.notifier).setLeverage(
+      savedLeverage,
+    );
+  }
 
   @override
   void initState() {
     super.initState();
 
-    final accountId = ref.read(localStorageProvider).getTradingUid();
+    final localStorage = ref.read(localStorageProvider);
+    final token = localStorage.getToken();
+    final accountId = localStorage.getTradingUid();
+
+    if (token == null ||
+        token.isEmpty ||
+        accountId == null ||
+        accountId.isEmpty) {
+      return;
+    }
 
     _accountId = accountId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      _loadLeverageForSymbol(_selectedSymbol);
+    });
 
     if (accountId == null || accountId.isEmpty) return;
 
     Future.microtask(() async {
+      await ref
+          .read(tradeHomeProvider.notifier)
+          .loadPositionMode();
+
       await ref
           .read(tradingAccountProvider.notifier)
           .getTradingAccount(accountId);
@@ -154,6 +193,64 @@ class _TradeScreenState extends ConsumerState<TradeScreen> {
                   height: 480,
                   child: OrderBookWidget(
                     symbol: _selectedSymbol,
+                    onChartTap: (){
+                      context.pushNamed(
+                          RouteNames.marketDetailName,
+                        pathParameters: {
+                          'symbol': _selectedSymbol,
+                        },
+                      );
+                    },
+                    onMoreTap: () {
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (context) =>  TradeFeaturesSheet(
+                          onPositionModeTap: () {
+                            final isLoggedIn =
+                                (ref.read(localStorageProvider).getToken() ?? '').isNotEmpty;
+                            if (!isLoggedIn) {
+                              context.goNamed(RouteNames.signInName);
+                              return;
+                            }
+                            showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              backgroundColor: Colors.transparent,
+                              builder: (context) => PositionModeSheet(
+                                initialMode: state.positionMode == 'HEDGE'
+                                    ? 'Hedge Mode'
+                                    : 'One-way Mode',
+                                initialMultiPosition: false,
+                                onConfirm: (mode, multiPosition) async {
+                                  final positionMode = mode == 'Hedge Mode'
+                                      ? 'HEDGE'
+                                      : 'ONE_WAY';
+
+                                  final result = await ref
+                                      .read(tradeHomeProvider.notifier)
+                                      .setPositionMode(positionMode);
+
+                                  if (!context.mounted) return;
+
+                                  if (result['success'] != true) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          result['message']?.toString() ??
+                                              'Unable to change position mode',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
+                              ),
+                            );
+                          },
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -191,6 +288,7 @@ class _TradeScreenState extends ConsumerState<TradeScreen> {
         setState(() {
           _selectedSymbol = selectedSymbol;
         });
+        _loadLeverageForSymbol(selectedSymbol);
       },
       borderRadius: BorderRadius.circular(12),
       child: Container(

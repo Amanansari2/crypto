@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/utils/constants/app_colors.dart';
+import '../../../../../shared/providers/app_provider.dart';
+import '../../../data/providers/leverage_provider.dart';
 import '../../../data/providers/trade_provider.dart';
 import '../order_form/leverage_slider.dart';
 
@@ -22,7 +24,11 @@ class _LeverageSheetState extends ConsumerState<LeverageSheet> {
   void initState() {
     super.initState();
 
-    leverage = ref.read(tradeHomeProvider).leverage;
+    final localStorage = ref.read(localStorageProvider);
+
+    leverage =localStorage.getLeverage(
+      symbol: widget.symbol,
+    );
   }
 
   @override
@@ -30,7 +36,44 @@ class _LeverageSheetState extends ConsumerState<LeverageSheet> {
     final isIsolated = ref.watch(
       tradeHomeProvider.select((state) => state.isIsolated),
     );
+    final leverageAsync = ref.watch(
+      leverageLimitProvider(widget.symbol),
+    );
     final dark = Theme.of(context).brightness == Brightness.dark;
+
+    if (leverageAsync.isLoading) {
+      return const Padding(
+        padding: EdgeInsets.all(40),
+        child: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (leverageAsync.hasError) {
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Unable to load maximum leverage'),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: () {
+                ref.invalidate(
+                  leverageLimitProvider(widget.symbol),
+                );
+              },
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final maxLeverage = leverageAsync.value!.maxLeverage;
+
+    final currentLeverage = leverage.clamp(1, maxLeverage);
 
     return Container(
       decoration: BoxDecoration(
@@ -118,11 +161,11 @@ class _LeverageSheetState extends ConsumerState<LeverageSheet> {
               children: [
                 IconButton(
                   onPressed: () {
-                    setState(() {
-                      if (leverage > 1) {
+                    if (leverage > 1) {
+                      setState(() {
                         leverage--;
-                      }
-                    });
+                      });
+                    }
                   },
                   icon: const Icon(Icons.remove, size: 34),
                 ),
@@ -130,7 +173,7 @@ class _LeverageSheetState extends ConsumerState<LeverageSheet> {
                 const SizedBox(width: 20),
 
                 Text(
-                  '${leverage}x',
+                  '${currentLeverage}x',
                   style: const TextStyle(
                     fontSize: 32,
                     fontWeight: FontWeight.bold,
@@ -141,11 +184,12 @@ class _LeverageSheetState extends ConsumerState<LeverageSheet> {
 
                 IconButton(
                   onPressed: () {
+                    if (leverage < maxLeverage) {
                     setState(() {
-                      if (leverage < 150) {
+
                         leverage++;
-                      }
                     });
+    }
                   },
                   icon: const Icon(Icons.add, size: 34),
                 ),
@@ -156,6 +200,7 @@ class _LeverageSheetState extends ConsumerState<LeverageSheet> {
 
             LeverageSlider(
               value: leverage,
+              maxLeverage: maxLeverage,
               onChanged: (value) {
                 setState(() {
                   leverage = value;
@@ -247,14 +292,33 @@ class _LeverageSheetState extends ConsumerState<LeverageSheet> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                onPressed: () {
-                  final currentLeverage = ref.read(tradeHomeProvider).leverage;
+                onPressed: () async {
+                  final localStorage = ref.read(localStorageProvider);
 
-                  if (currentLeverage != leverage) {
-                    ref.read(tradeHomeProvider.notifier).setLeverage(leverage);
+                  try {
+                    await localStorage.saveLeverage(
+                      symbol: widget.symbol,
+                      leverage: currentLeverage,
+                    );
+
+                    if (!mounted) return;
+
+                    ref.read(tradeHomeProvider.notifier).setLeverage(currentLeverage);
+
+                    ref
+                        .read(orderCalculationProvider.notifier)
+                        .setLeverage(currentLeverage);
+
+                    Navigator.pop(context);
+                  } catch (e) {
+                    if (!mounted) return;
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Failed to save leverage: $e'),
+                      ),
+                    );
                   }
-                  ref.read(orderCalculationProvider.notifier).setLeverage(leverage);
-                  Navigator.pop(context);
                 },
                 child: const Text(
                   'Confirm',

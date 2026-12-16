@@ -49,6 +49,7 @@ class PositionCloseNotifier
     required String symbol,
     required String side,
     required double quantity,
+    double? price,
   }) async {
     state = state.copyWith(
       isLoading: true,
@@ -63,12 +64,20 @@ class PositionCloseNotifier
         symbol: symbol,
         side: side,
         quantity: quantity,
+        price: price
       );
 
       state = state.copyWith(
         isLoading: false,
         response: response,
       );
+
+      if (response['success'] != true) {
+        throw Exception(
+          response['message']?.toString() ??
+              'Failed to close position',
+        );
+      }
     } catch (e) {
       state = state.copyWith(
         isLoading: false,

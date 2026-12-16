@@ -1,10 +1,13 @@
 import 'dart:math';
 
+import 'package:crypto_app/core/utils/helpers/logger_helper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/providers/app_provider.dart';
 import '../../ui/widgets/trade_constant/trade_constants.dart';
 import '../models/distribution_row.dart';
 import '../models/trade_state.dart';
+import '../repositories/position/position_mode_repository.dart';
 
 final tradeHomeProvider =
     NotifierProvider<TradeHomeNotifier, TradeState>(
@@ -13,6 +16,8 @@ final tradeHomeProvider =
 
 class TradeHomeNotifier extends Notifier<TradeState> {
 
+  final PositionModeRepository _positionModeRepository = PositionModeRepository();
+  bool _isLoadingPositionMode = false;
   @override
   TradeState build() {
     return  TradeState(
@@ -27,7 +32,6 @@ class TradeHomeNotifier extends Notifier<TradeState> {
       // advancedOrderType: TradeConstants.advancedOrderTypes.first,
       triggerPriceType: TradeConstants.triggerPriceTypes.first,
       triggerOrderType: TradeConstants.triggerOrderTypes.first,
-
       selectedDistributionType: TradeConstants.distributionType.first,
       minPriceError: null,
       maxPriceError: null,
@@ -35,8 +39,144 @@ class TradeHomeNotifier extends Notifier<TradeState> {
       amountError: null,
       canOpenDistribution: false,
       distributionRows: const [],
-      isRatio:  false
+      isRatio:  false,
+      positionMode: 'ONE_WAY',
+      isPositionModeLoaded: false,
     );
+  }
+
+  Future<void> loadPositionMode() async {
+    if (state.isPositionModeLoaded || _isLoadingPositionMode) {
+      return;
+    }
+
+    _isLoadingPositionMode = true;
+
+    try {
+      final localStorage = ref.read(localStorageProvider);
+      final accountId = localStorage.getTradingUid() ?? '';
+
+      if (accountId.isEmpty) {
+        throw Exception('Trading account not found');
+      }
+
+      final response =
+      await _positionModeRepository.getPositionMode(
+        accountId: accountId,
+      );
+
+      if (response['success'] != true) {
+        throw Exception(
+          response['message'] ?? 'Unable to fetch position mode',
+        );
+      }
+
+      final mode = response['positionMode']
+          ?.toString()
+          .toUpperCase();
+
+      if (mode != 'ONE_WAY' && mode != 'HEDGE') {
+        throw Exception('Invalid position mode received from server');
+      }
+
+      await localStorage.savePositionMode(mode!);
+
+      state = state.copyWith(
+        positionMode: mode,
+        isPositionModeLoaded: true,
+      );
+
+    } catch (error) {
+      LogHelper.log('❌ Position mode initialization failed: $error');
+    } finally {
+      _isLoadingPositionMode = false;
+    }
+  }
+
+
+  Future<Map<String, dynamic>> setPositionMode(String mode) async {
+
+    if (mode != 'ONE_WAY' && mode != 'HEDGE') {
+      return {
+        'success': false,
+        'message': 'Invalid position mode',
+      };
+    }
+
+    if (state.isPositionModeLoaded &&
+        mode == state.positionMode) {
+      return {
+        'success': true,
+        'changed': false,
+      };
+    }
+
+    try {
+      final localStorage = ref.read(localStorageProvider);
+
+      final accountId = localStorage.getTradingUid() ?? '';
+
+      if (accountId.isEmpty) {
+        return {
+          'success': false,
+          'message': 'Trading account not found',
+        };
+      }
+
+      // Check eligibility from backend
+      final response =
+      await _positionModeRepository.checkEligibility(
+        accountId: accountId,
+      );
+
+      if (response['success'] != true) {
+        return {
+          'success': false,
+          'message': response['message'] ??
+              'Unable to verify position mode eligibility',
+        };
+      }
+
+      if (response['canChangePositionMode'] != true) {
+        return {
+          'success': false,
+          'message': response['message'] ??
+              'Close all open positions and orders first',
+          'data': response['data'],
+        };
+      }
+
+      final updateResponse =
+      await _positionModeRepository.updatePositionMode(
+        accountId: accountId,
+        positionMode: mode,
+      );
+
+      if (updateResponse['success'] != true) {
+        throw Exception(
+          updateResponse['message'] ?? 'Failed to update position mode',
+        );
+      }
+
+      // Save locally only after backend approval
+      await localStorage.savePositionMode(mode);
+
+      state = state.copyWith(
+          positionMode: mode,
+        isPositionModeLoaded: true,
+      );
+
+      return {
+        'success': true,
+        'changed': true,
+        'message': 'Position mode updated successfully',
+      };
+    } catch (error) {
+      return {
+        'success': false,
+        'message': error.toString(),
+      };
+    }
   }
 
   void setAmount(double value) {
@@ -65,8 +205,10 @@ class TradeHomeNotifier extends Notifier<TradeState> {
     );
   }
 
-  void increaseLeverage() {
-    if (state.leverage < 150) {
+
+
+  void increaseLeverage({required int maxLeverage}) {
+    if (state.leverage < maxLeverage) {
       state = state.copyWith(
         leverage: state.leverage + 1,
       );

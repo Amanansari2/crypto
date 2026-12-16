@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/utils/constants/app_colors.dart';
+import '../../../../../shared/providers/app_provider.dart';
 
 class PriceTypeSheet extends ConsumerWidget {
   const PriceTypeSheet({super.key});
@@ -48,14 +49,22 @@ class PriceTypeSheet extends ConsumerWidget {
                     : AppColors.black,
               )
                   : null,
-              onTap: () {
+              onTap: () async {
                 FocusManager.instance.primaryFocus?.unfocus();
+                await ref
+                    .read(localStorageProvider)
+                    .savePriceType(e);
+
 
                 ref
                     .read(orderCalculationProvider.notifier)
                     .setPriceType(e);
 
-                Navigator.pop(context);
+
+
+                if (context.mounted) {
+                  Navigator.pop(context);
+                }
               },
             ),
           ),

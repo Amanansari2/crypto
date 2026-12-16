@@ -62,10 +62,7 @@ class AppRouter {
     debugLabel: 'walletNav',
   );
 
-  // 4. Settings
-  // static final settingsNavigatorKey = GlobalKey<NavigatorState>(
-  //   debugLabel: 'settingsNav',
-  // );
+
 }
 
 /// Riverpod Provider
@@ -81,9 +78,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       ? RouteNames.home
       : RouteNames.signIn);
 
-  // debugPrint('[STARTUP] Onboarding seen: $onboardingSeen');
-  // debugPrint('[STARTUP] Token exists: ${token?.isNotEmpty == true}');
-  // debugPrint('[STARTUP] Initial route: $initialLocation');
 
   return GoRouter(
     initialLocation: initialLocation,

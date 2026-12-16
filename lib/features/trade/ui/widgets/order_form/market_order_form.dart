@@ -23,15 +23,30 @@ class MarketOrderForm extends ConsumerStatefulWidget {
 }
 
 class _MarketOrderFormState extends ConsumerState<MarketOrderForm> {
+  bool _isTpSlEnabled = false;
+  late final TextEditingController _tpPriceController;
+  late final TextEditingController _slPriceController;
   late final TextEditingController _amountController;
   ProviderSubscription<MarketOrderState>? _orderSubscription;
 
   @override
   void initState() {
     super.initState();
-
     _amountController = TextEditingController();
+    _tpPriceController = TextEditingController();
+    _slPriceController = TextEditingController();
     Future.microtask(() {
+
+      final localStorage = ref.read(localStorageProvider);
+
+
+      final savedPriceType = localStorage.getPriceType();
+
+
+      ref
+          .read(orderCalculationProvider.notifier)
+          .setPriceType(savedPriceType);
+
       final leverage = ref.read(tradeHomeProvider).leverage;
 
       ref.read(orderCalculationProvider.notifier).setLeverage(leverage);
@@ -44,6 +59,8 @@ class _MarketOrderFormState extends ConsumerState<MarketOrderForm> {
             next.isLoading == false &&
             next.response?.success == true) {
           _amountController.clear();
+          _tpPriceController.clear();
+          _slPriceController.clear();
         }
       },
     );
@@ -71,6 +88,8 @@ class _MarketOrderFormState extends ConsumerState<MarketOrderForm> {
   void dispose() {
     _orderSubscription?.close();
     _amountController.dispose();
+    _tpPriceController.dispose();
+    _slPriceController.dispose();
     super.dispose();
   }
 
@@ -292,6 +311,69 @@ class _MarketOrderFormState extends ConsumerState<MarketOrderForm> {
 
 
 
+        const SizedBox(height: 6),
+
+        // TP / SL CHECKBOX
+        Row(
+          children: [
+            SizedBox(
+              width: 20.w,
+              height: 20.h,
+              child: Checkbox(
+                value: _isTpSlEnabled,
+                activeColor: Colors.blue,
+                checkColor: Colors.white,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize:
+                MaterialTapTargetSize.shrinkWrap,
+                onChanged: (value) {
+                  setState(() {
+                    _isTpSlEnabled = value ?? false;
+                  });
+                },
+              ),
+            ),
+
+            SizedBox(width: 5.w),
+
+            Text(
+              'TP/SL',
+              style: TextStyle(
+                fontSize: 12.sp,
+                color: dark
+                    ? AppColors.white
+                    : AppColors.black,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+
+        // TP / SL FIELDS
+        if (_isTpSlEnabled) ...[
+          SizedBox(height: 10.h),
+
+          AppTextField(
+            dark: dark,
+            controller: _tpPriceController,
+            hintText: 'TP Price',
+            labelText: 'TP Price',
+            onChanged: (String value) {  },
+          ),
+
+          SizedBox(height: 10.h),
+
+          AppTextField(
+            dark: dark,
+            controller: _slPriceController,
+            hintText: 'SL Price',
+            labelText: 'SL Price',
+            onChanged: (String value) {  },
+          ),
+        ],
+
+        SizedBox(height: 12.h),
+
 
 
         const SizedBox(height: 6),
@@ -320,11 +402,35 @@ class _MarketOrderFormState extends ConsumerState<MarketOrderForm> {
 
         if (isLoggedIn)
         TradeButtons(
+          isLoading: marketOrderState.isLoading,
           onBuy: () {
-           ref.read(marketOrderProvider.notifier).placeBuyOrder(widget.symbol);
+            final tp = _isTpSlEnabled
+                ? double.tryParse(_tpPriceController.text.trim())
+                : null;
+
+            final sl = _isTpSlEnabled
+                ? double.tryParse(_slPriceController.text.trim())
+                : null;
+           ref.read(marketOrderProvider.notifier).placeBuyOrder(
+               widget.symbol,
+             takeProfit: tp,
+             stopLoss: sl,
+           );
           },
           onSell: () {
-            ref.read(marketOrderProvider.notifier).placeSellOrder(widget.symbol);
+            final tp = _isTpSlEnabled
+                ? double.tryParse(_tpPriceController.text.trim())
+                : null;
+
+            final sl = _isTpSlEnabled
+                ? double.tryParse(_slPriceController.text.trim())
+                : null;
+
+            ref.read(marketOrderProvider.notifier).placeSellOrder(
+              widget.symbol,
+              takeProfit: tp,
+              stopLoss: sl,
+            );
           },
         ) else
           SizedBox(

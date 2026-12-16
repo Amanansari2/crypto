@@ -20,8 +20,6 @@ class TradeHeader extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-
-
         Text(
           'Leverage',
           style: TextStyle(

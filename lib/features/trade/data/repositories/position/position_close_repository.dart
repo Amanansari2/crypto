@@ -10,6 +10,7 @@ class PositionCloseRepository {
     required String symbol,
     required String side,
     required double quantity,
+    double? price,
   }) async {
     final response = await _postMethod.postRequest(
       endpoint:
@@ -19,6 +20,7 @@ class PositionCloseRepository {
         'symbol': symbol,
         'side': side,
         'quantity': quantity,
+        if (price != null) 'price': price,
       },
       requireAuth: true
     );

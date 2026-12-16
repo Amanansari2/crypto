@@ -1,10 +1,10 @@
 class ApiUrls {
 
-    static const String baseUrl = "https://www.tradingfloors.shop/api";
-    static const String websocketUrl = "wss://www.tradingfloors.shop/ws/trading";
+    // static const String baseUrl = "https://www.tradingfloors.shop/api";
+    // static const String websocketUrl = "wss://www.tradingfloors.shop/ws/trading";
 
-  // static const String baseUrl = "http://192.168.1.72:5001/api";
-  // static const String websocketUrl = "ws://192.168.1.72:5001/ws/trading";
+  static const String baseUrl = "http://192.168.1.15:5001/api";
+  static const String websocketUrl = "ws://192.168.1.15:5001/ws/trading";
 
   // https://www.tradingfloors.in/api
 
@@ -15,6 +15,7 @@ class ApiUrls {
   static const newCoins = "/market/new";
   static const String favorites = '/market/favorites';
   static const String toggleFavorite = '/market/favorites/toggle';
+  static const String leverage = '/binance/leverage';
 
   //------------------------
   //Binance Url
@@ -86,6 +87,12 @@ class ApiUrls {
   static const String globalMarketOverview = "/market/overview/global";
   static const String fearGreedIndex = "/market/fear-greed";
   static const String marketCapHistory = "/market/overview/history";
+
+
+  // Position Mode
+  static const String positionModeEligibility = '/trading/accounts';
+
+  static const String idempotencyStatus = '/trading/orders/idempotency';
 
 
 }

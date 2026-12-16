@@ -1,36 +1,41 @@
+
 class MarketOrderResponse {
   final bool success;
   final MarketOrderData order;
-  final MarketOrderFill fill;
-  final MarketOrderPosition position;
+  final List<MarketOrderFill> fills;
+  final MarketOrderPosition? position;
   final MarketOrderAccount account;
 
   const MarketOrderResponse({
     required this.success,
     required this.order,
-    required this.fill,
+    required this.fills,
     required this.position,
     required this.account,
   });
 
   factory MarketOrderResponse.fromJson(Map<String, dynamic> json) {
     return MarketOrderResponse(
-      success: json['success'] as bool,
+      success: json['success'] == true,
       order: MarketOrderData.fromJson(json['order']),
-      fill: MarketOrderFill.fromJson(json['fill']),
-      position: MarketOrderPosition.fromJson(json['position']),
+      fills: (json['fills'] as List<dynamic>? ?? [])
+          .map((item) => MarketOrderFill.fromJson(item))
+          .toList(),
+      position: json['position'] == null
+          ? null
+          : MarketOrderPosition.fromJson(json['position']),
       account: MarketOrderAccount.fromJson(json['account']),
     );
   }
 }
 
 class MarketOrderData {
-  final int id;
-  final String tradeId;
+  final String id;
+  final String? tradeId;
   final String accountId;
   final String symbol;
   final String side;
-  final String positionSide;
+  final String? positionSide;
   final String orderType;
   final double quantity;
   final double executionPrice;
@@ -43,11 +48,11 @@ class MarketOrderData {
 
   const MarketOrderData({
     required this.id,
-    required this.tradeId,
+    this.tradeId,
     required this.accountId,
     required this.symbol,
     required this.side,
-    required this.positionSide,
+    this.positionSide,
     required this.orderType,
     required this.quantity,
     required this.executionPrice,
@@ -61,51 +66,54 @@ class MarketOrderData {
 
   factory MarketOrderData.fromJson(Map<String, dynamic> json) {
     return MarketOrderData(
-      id: json['id'],
-      tradeId: json['tradeId'],
-      accountId: json['accountId'],
-      symbol: json['symbol'],
-      side: json['side'],
-      positionSide: json['positionSide'],
-      orderType: json['orderType'],
+      id: json['id'].toString(),
+      tradeId: json['tradeId']?.toString(),
+      accountId: json['accountId'].toString(),
+      symbol: json['symbol'].toString(),
+      side: json['side'].toString(),
+      positionSide: json['positionSide']?.toString(),
+      orderType: json['orderType'].toString(),
       quantity: (json['quantity'] as num).toDouble(),
       executionPrice: (json['executionPrice'] as num).toDouble(),
       leverage: (json['leverage'] as num).toInt(),
-      marginMode: json['marginMode'],
+      marginMode: json['marginMode'].toString(),
       margin: (json['margin'] as num).toDouble(),
       notional: (json['notional'] as num).toDouble(),
       fee: (json['fee'] as num).toDouble(),
-      status: json['status'],
+      status: json['status'].toString(),
     );
   }
 }
 
 class MarketOrderFill {
-  final int id;
+  final String id;
   final double quantity;
   final double price;
   final double fee;
+  final double realizedPnl;
 
   const MarketOrderFill({
     required this.id,
     required this.quantity,
     required this.price,
     required this.fee,
+    required this.realizedPnl,
   });
 
   factory MarketOrderFill.fromJson(Map<String, dynamic> json) {
     return MarketOrderFill(
-      id: json['id'],
+      id: json['id'].toString(),
       quantity: (json['quantity'] as num).toDouble(),
       price: (json['price'] as num).toDouble(),
       fee: (json['fee'] as num).toDouble(),
+      realizedPnl: (json['realizedPnl'] as num?)?.toDouble() ?? 0,
     );
   }
 }
 
 class MarketOrderPosition {
-  final int id;
-  final String tradeId;
+  final String id;
+  final String? tradeId;
   final String symbol;
   final String side;
   final double quantity;
@@ -115,11 +123,13 @@ class MarketOrderPosition {
   final double margin;
   final double unrealizedPnl;
   final double realizedPnl;
+  final double? takeProfit;
+  final double? stopLoss;
   final String status;
 
   const MarketOrderPosition({
     required this.id,
-    required this.tradeId,
+    this.tradeId,
     required this.symbol,
     required this.side,
     required this.quantity,
@@ -129,15 +139,17 @@ class MarketOrderPosition {
     required this.margin,
     required this.unrealizedPnl,
     required this.realizedPnl,
+    this.takeProfit,
+    this.stopLoss,
     required this.status,
   });
 
   factory MarketOrderPosition.fromJson(Map<String, dynamic> json) {
     return MarketOrderPosition(
-      id: json['id'],
-      tradeId: json['tradeId'],
-      symbol: json['symbol'],
-      side: json['side'],
+      id: json['id'].toString(),
+      tradeId: json['tradeId']?.toString(),
+      symbol: json['symbol'].toString(),
+      side: json['side'].toString(),
       quantity: (json['quantity'] as num).toDouble(),
       entryPrice: (json['entryPrice'] as num).toDouble(),
       markPrice: (json['markPrice'] as num).toDouble(),
@@ -145,7 +157,9 @@ class MarketOrderPosition {
       margin: (json['margin'] as num).toDouble(),
       unrealizedPnl: (json['unrealizedPnl'] as num).toDouble(),
       realizedPnl: (json['realizedPnl'] as num).toDouble(),
-      status: json['status'],
+      takeProfit: double.tryParse(json['takeProfit']?.toString() ?? ''),
+      stopLoss: double.tryParse(json['stopLoss']?.toString() ?? ''),
+      status: json['status'].toString(),
     );
   }
 }
@@ -169,7 +183,7 @@ class MarketOrderAccount {
 
   factory MarketOrderAccount.fromJson(Map<String, dynamic> json) {
     return MarketOrderAccount(
-      accountId: json['accountId'],
+      accountId: json['accountId'].toString(),
       balance: (json['balance'] as num).toDouble(),
       availableBalance: (json['availableBalance'] as num).toDouble(),
       usedMargin: (json['usedMargin'] as num).toDouble(),
