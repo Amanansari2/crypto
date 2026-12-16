@@ -34,7 +34,7 @@ class LimitOrderData {
   final String accountId;
   final String symbol;
   final String side;
-  final String positionSide;
+  final String? positionSide;
   final String orderType;
   final double quantity;
   final double price;
@@ -54,7 +54,7 @@ class LimitOrderData {
     required this.accountId,
     required this.symbol,
     required this.side,
-    required this.positionSide,
+    this.positionSide,
     required this.orderType,
     required this.quantity,
     required this.price,
@@ -76,7 +76,7 @@ class LimitOrderData {
       accountId: json['accountId'],
       symbol: json['symbol'],
       side: json['side'],
-      positionSide: json['positionSide'],
+      positionSide: json['positionSide'] as String?,
       orderType: json['orderType'],
       quantity: (json['quantity'] as num).toDouble(),
       price: (json['price'] as num).toDouble(),

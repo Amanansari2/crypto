@@ -5,7 +5,7 @@ class LimitOpenOrder{
   final String accountId;
   final String symbol;
   final String side;
-  final String positionSide;
+  final String? positionSide;
   final String orderType;
   final double quantity;
   final double price;
@@ -45,7 +45,7 @@ class LimitOpenOrder{
       accountId: json['accountId'] as String,
       symbol: json['symbol'] as String,
       side: json['side'] as String,
-      positionSide: json['positionSide'] as String,
+      positionSide: json['positionSide'] as String?,
       orderType: json['orderType'] as String,
       quantity: double.parse(json['quantity'].toString()),
       price: double.parse(json['price'].toString()),

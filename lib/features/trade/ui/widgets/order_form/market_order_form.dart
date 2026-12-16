@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../../core/utils/constants/app_colors.dart';
 import '../../../../../shared/providers/app_provider.dart';
+import '../../../../../shared/widgets/custom_trade_slider.dart';
 import '../../../data/providers/home_ticker_provider.dart';
 import '../../../data/providers/order_calculation_provider.dart';
 import '../../../data/providers/trade_provider.dart';
@@ -243,70 +244,23 @@ class _MarketOrderFormState extends ConsumerState<MarketOrderForm> {
 
         const SizedBox(height: 12),
 
-        // Percentage
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '0%',
-              style: TextStyle(
-                color: dark
-                    ? AppColors.white
-                    : AppColors.black,
-                fontSize: 11,
-              ),
-            ),
-            Text(
-              '${calculationState.sliderPercent.toStringAsFixed(0)}%',
-              style: TextStyle(
-                color: dark
-                    ? AppColors.white
-                    : AppColors.black,
-                fontSize: 11,
-              ),
-            ),
-            Text(
-              '100%',
-              style: TextStyle(
-                color: dark
-                    ? AppColors.white
-                    : AppColors.black,
-                fontSize: 11,
-              ),
-            ),
-          ],
-        ),
+        // slider
+        CustomTradeSlider(
+          value: calculationState.sliderPercent,
+          min: 0,
+          max: 100,
+          divisions: 3,
+          showLabels: true,
+          activeColor: Colors.blue,
+          onChanged: (value) {
+            ref.read(orderCalculationProvider.notifier).setSlider(value);
 
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            activeTrackColor: AppColors.blue,
-            inactiveTrackColor: dark
-                ? Colors.white24
-                : Colors.grey.withOpacity(0.3),
-            thumbColor: Colors.blue,
-            overlayColor: AppColors.blue.withOpacity(0.15),
+            final amount = ref.read(orderCalculationProvider).amount;
 
-            trackHeight: 2,
-            thumbShape: const RoundSliderThumbShape(
-              enabledThumbRadius: 6,
-            ),
-            overlayShape: const RoundSliderOverlayShape(
-              overlayRadius: 14,
-            ),
-          ),
-          child: Slider(
-            padding: EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-            value:  calculationState.sliderPercent.clamp(0, 100).toDouble(),
-            min: 0,
-            max: 100,
-            divisions: 100,
-            onChanged: (value) {
-              ref.read(orderCalculationProvider.notifier).setSlider(value);
-              final amount = ref.read(orderCalculationProvider).amount;
-
-              _amountController.text = amount.toStringAsFixed(2);
-              },
-          ),
+            _amountController.text = amount.toStringAsFixed(
+              calculationState.priceType == 'USDT' ? 2 : 5,
+            );
+          },
         ),
 
 

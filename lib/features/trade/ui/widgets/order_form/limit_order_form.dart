@@ -2,11 +2,13 @@ import 'package:crypto_app/features/trade/ui/widgets/order_form/trade_buttons.da
 import 'package:crypto_app/features/trade/ui/widgets/text_field/trade_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../app/router/route_names.dart';
 import '../../../../../core/utils/constants/app_colors.dart';
 import '../../../../../shared/providers/app_provider.dart';
+import '../../../../../shared/widgets/custom_trade_slider.dart';
 import '../../../data/providers/home_ticker_provider.dart';
 import '../../../data/providers/limit_order_provider.dart';
 import '../../../data/providers/order_calculation_provider.dart';
@@ -24,7 +26,8 @@ class LimitOrderForm extends ConsumerStatefulWidget {
 
 class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
   late final TextEditingController priceController;
-
+  late final TextEditingController _takeProfitController;
+  late final TextEditingController _stopLossController;
   late final TextEditingController _amountController;
   ProviderSubscription<LimitOrderState>? _orderSubscription;
 
@@ -33,7 +36,8 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
     super.initState();
     priceController = TextEditingController();
     _amountController = TextEditingController();
-
+    _takeProfitController = TextEditingController();
+    _stopLossController = TextEditingController();
     _orderSubscription = ref.listenManual(
       limitOrderProvider,
           (previous, next) {
@@ -66,6 +70,8 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
     _orderSubscription?.close();
     priceController.dispose();
     _amountController.dispose();
+    _takeProfitController.dispose();
+    _stopLossController.dispose();
     super.dispose();
   }
 
@@ -80,19 +86,28 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
   }
 
   void _setTickerPrice(double price) {
-    if (price <= 0) {
-      return;
-    }
+    if (price <= 0) return;
 
     if (priceController.text.isEmpty) {
-      priceController.text = price.toStringAsFixed(2);
+      final formattedPrice = price.toStringAsFixed(2);
+
+      priceController.text = formattedPrice;
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+
+        ref.read(orderCalculationProvider.notifier).setLimitPrice(price);
+      });
     }
   }
+
 
   void _onAmountChanged(String value) {
     final amount = double.tryParse(value) ?? 0;
 
-    ref.read(orderCalculationProvider.notifier).setAmount(amount);
+    ref
+        .read(orderCalculationProvider.notifier)
+        .setLimitAmount(amount);
   }
 
   @override
@@ -103,16 +118,15 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
     final tickerAsync = ref.watch(homeTickerProvider(widget.symbol));
     final calculationState = ref.watch(orderCalculationProvider);
     final limitOrderState = ref.watch(limitOrderProvider);
+    final tradeState = ref.watch(tradeHomeProvider);
 
     final minimumErrorText = calculationState.priceType == 'USDT'
-        ? 'Minimum amount is ${calculationState.minimumAmount.toStringAsFixed(2)} USDT'
-        : 'Minimum lot size is ${calculationState.minimumLotSize.toStringAsFixed(4)} BTC';
+        ? 'Minimum amount is ${calculationState.limitMinimumAmount.toStringAsFixed(2)} USDT'
+        : 'Minimum lot size is ${calculationState.limitMinimumAmount.toStringAsFixed(5)} BTC';
 
     final hasMinimumError =
         calculationState.amount > 0 &&
-        (calculationState.priceType == 'USDT'
-            ? calculationState.amount < calculationState.minimumAmount
-            : calculationState.amount < calculationState.minimumLotSize);
+            calculationState.amount < calculationState.limitMinimumAmount;
 
     return Column(
       children: [
@@ -124,7 +138,11 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
               dark: dark,
               labelText: 'Price USDT',
               controller: priceController,
-              onChanged: (value) {},
+              onChanged: (value) {
+                ref.read(orderCalculationProvider.notifier).setLimitPrice(
+                  double.tryParse(value) ?? 0,
+                );
+              },
             );
           },
           error: (_, __) {
@@ -140,7 +158,10 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
               dark: dark,
               labelText: 'Price USDT',
               controller: priceController,
-              onChanged: (value) {},
+              onChanged: (value) {
+                final price = double.tryParse(value) ?? 0;
+                ref.read(orderCalculationProvider.notifier).setLimitPrice(price);
+              },
             );
           },
         ),
@@ -183,63 +204,82 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
 
         const SizedBox(height: 12),
 
-        // Percentage
+        // slider
+        CustomTradeSlider(
+          value: calculationState.limitSliderPercent,
+          min: 0,
+          max: 100,
+          divisions: 3,
+          showLabels: true,
+          activeColor: Colors.blue,
+          onChanged: (value) {
+            ref.read(orderCalculationProvider.notifier).setLimitSlider(value);
+
+            final calculation = ref.read(orderCalculationProvider);
+            final priceType = calculation.priceType;
+
+            _amountController.text = calculation.amount.toStringAsFixed(
+              priceType == 'USDT' ? 2 : 5,
+            );
+          },
+        ),
+
+        const SizedBox(height: 6),
+
+        // TP / SL Toggle
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              '0%',
-              style: TextStyle(
-                color: dark ? AppColors.white : AppColors.black,
-                fontSize: 11,
+            SizedBox(
+              width: 20.w,
+              height: 20.h,
+              child: Checkbox(
+                value: tradeState.tpSl,
+                activeColor: AppColors.blue,
+                checkColor: Colors.white,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize:
+                MaterialTapTargetSize.shrinkWrap,
+                onChanged: (_) {
+                  ref.read(tradeHomeProvider.notifier).toggleTpSl();
+                },
               ),
             ),
+            SizedBox(width: 5.w),
             Text(
-              '${calculationState.sliderPercent.toStringAsFixed(0)}%',
+              'TP / SL',
               style: TextStyle(
                 color: dark ? AppColors.white : AppColors.black,
-                fontSize: 11,
-              ),
-            ),
-            Text(
-              '100%',
-              style: TextStyle(
-                color: dark ? AppColors.white : AppColors.black,
-                fontSize: 11,
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
         ),
 
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            activeTrackColor: AppColors.blue,
-            inactiveTrackColor: dark
-                ? Colors.white24
-                : Colors.grey.withOpacity(0.3),
-            thumbColor: Colors.blue,
-            overlayColor: AppColors.blue.withOpacity(0.15),
+        if (tradeState.tpSl) ...[
+          const SizedBox(height: 6),
 
-            trackHeight: 2,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+          AppTextField(
+            dark: dark,
+            controller: _takeProfitController,
+            labelText: 'Take Profit (USDT)',
+            hintText: '0.00',
+            onChanged: (_) {},
           ),
-          child: Slider(
-            padding: EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-            value: calculationState.sliderPercent.clamp(0, 100).toDouble(),
-            min: 0,
-            max: 100,
-            divisions: 100,
-            onChanged: (value) {
-              ref.read(orderCalculationProvider.notifier).setSlider(value);
-              final amount = ref.read(orderCalculationProvider).amount;
 
-              _amountController.text = amount.toStringAsFixed(2);
-            },
+          const SizedBox(height: 8),
+
+          AppTextField(
+            dark: dark,
+            controller: _stopLossController,
+            labelText: 'Stop Loss (USDT)',
+            hintText: '0.00',
+            onChanged: (_) {},
           ),
-        ),
 
-        const SizedBox(height: 6),
+        ],
+        const SizedBox(height: 8),
+
 
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -252,7 +292,7 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
               ),
             ),
             Text(
-              '${calculationState.displayCost.toStringAsFixed(2)} USDT',
+              '${calculationState.limitDisplayCost.toStringAsFixed(2)} USDT',
               style: TextStyle(
                 color: dark ? AppColors.white : AppColors.black,
                 fontSize: 12,
@@ -267,16 +307,39 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
           onBuy: () {
             final price = double.tryParse(priceController.text) ?? 0;
 
-            ref
-                .read(limitOrderProvider.notifier)
-                .placeBuyOrder(widget.symbol, price);
+            final takeProfit = tradeState.tpSl
+                ? double.tryParse(_takeProfitController.text.trim())
+                : null;
+
+            final stopLoss = tradeState.tpSl
+                ? double.tryParse(_stopLossController.text.trim())
+                : null;
+
+            ref.read(limitOrderProvider.notifier).placeBuyOrder(
+              widget.symbol,
+              price,
+              takeProfit: takeProfit,
+              stopLoss: stopLoss,
+            );
           },
+
           onSell: () {
             final price = double.tryParse(priceController.text) ?? 0;
 
-            ref
-                .read(limitOrderProvider.notifier)
-                .placeSellOrder(widget.symbol, price);
+            final takeProfit = tradeState.tpSl
+                ? double.tryParse(_takeProfitController.text.trim())
+                : null;
+
+            final stopLoss = tradeState.tpSl
+                ? double.tryParse(_stopLossController.text.trim())
+                : null;
+
+            ref.read(limitOrderProvider.notifier).placeSellOrder(
+              widget.symbol,
+              price,
+              takeProfit: takeProfit,
+              stopLoss: stopLoss,
+            );
           },
         )
         else

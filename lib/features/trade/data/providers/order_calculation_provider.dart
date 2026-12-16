@@ -18,6 +18,8 @@ class OrderCalculationState {
   final int leverage;
   final String priceType;
   final double displayCost;
+  final double limitPrice;
+  final double limitSliderPercent;
 
 
   const OrderCalculationState({
@@ -33,6 +35,8 @@ class OrderCalculationState {
     this.leverage = 1,
     this.priceType = 'USDT',
     this.displayCost = 0,
+    this.limitPrice = 0,
+    this.limitSliderPercent = 0,
   });
 
   OrderCalculationState copyWith({
@@ -48,6 +52,8 @@ class OrderCalculationState {
     int? leverage,
     String? priceType,
     double? displayCost,
+    double? limitPrice,
+    double? limitSliderPercent,
   }) {
     return OrderCalculationState(
       amount: amount ?? this.amount,
@@ -63,7 +69,42 @@ class OrderCalculationState {
       leverage: leverage ?? this.leverage,
       priceType: priceType ?? this.priceType,
       displayCost: displayCost ?? this.displayCost,
+      limitPrice: limitPrice ?? this.limitPrice,
+      limitSliderPercent: limitSliderPercent ?? this.limitSliderPercent,
     );
+  }
+
+  double get limitNotional {
+    if (priceType == 'USDT') return amount;
+    return amount * limitPrice;
+  }
+
+  double get limitCost {
+    if (leverage <= 0) return 0;
+    return limitNotional / leverage;
+  }
+
+  double get limitDisplayCost => limitCost;
+
+  double get limitMinimumAmount {
+    if (priceType == 'USDT') {
+      return minimumLotSize * limitPrice;
+    }
+    return minimumLotSize;
+  }
+
+  double get limitMaxAmount {
+    if (leverage <= 0) return 0;
+
+    final maxNotional = availableBalance * leverage;
+
+    if (priceType == 'USDT') {
+      return maxNotional;
+    }
+
+    if (limitPrice <= 0) return 0;
+
+    return maxNotional / limitPrice;
   }
 }
 
@@ -76,6 +117,10 @@ class OrderCalculationNotifier
     return const OrderCalculationState(
       minimumLotSize: minimumLotSize,
     );
+  }
+
+  void setLimitPrice(double price) {
+    state = state.copyWith(limitPrice: price);
   }
 
   void setAmount(double value) {
@@ -129,6 +174,31 @@ class OrderCalculationNotifier
 
     _calculate();
   }
+
+  void setLimitSlider(double percent) {
+    final maxAmount = state.limitMaxAmount;
+    final amount = maxAmount * (percent / 100);
+
+    state = state.copyWith(
+      limitSliderPercent: percent,
+      amount: amount,
+    );
+  }
+
+  void setLimitAmount(double value) {
+    final maxAmount = state.limitMaxAmount;
+
+    final percent = maxAmount > 0
+        ? ((value / maxAmount) * 100).clamp(0.0, 100.0)
+        : 0.0;
+
+    state = state.copyWith(
+      amount: value,
+      limitSliderPercent: percent,
+    );
+  }
+
+
 
   void _calculate() {
     final amount = state.amount;

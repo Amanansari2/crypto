@@ -754,7 +754,9 @@ class LimitOpenOrderCard extends ConsumerWidget {
                 ),
               ),
               Text(
-                order.side.toUpperCase(),
+                order.side.toUpperCase() == 'BUY'
+                    ? "LONG"
+                : "SHORT",
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,

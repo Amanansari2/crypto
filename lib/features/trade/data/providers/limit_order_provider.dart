@@ -1,5 +1,8 @@
+import 'package:crypto_app/features/trade/data/providers/trade_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/utils/idempotency/idempotency_provider.dart';
+import '../../../../core/utils/idempotency/idempotency_service.dart';
 import '../../../../shared/providers/app_provider.dart';
 import '../models/limit_order/limit_order_request.dart';
 import '../models/limit_order/limit_order_response.dart';
@@ -54,27 +57,60 @@ class LimitOrderNotifier extends Notifier<LimitOrderState> {
 
   Future<void> placeBuyOrder(
       String symbol,
-      double price,
-      ) async {
-    await _placeOrder('BUY', symbol, price);
+      double price, {
+        double? takeProfit,
+        double? stopLoss,
+      }) async {
+    await _placeOrder(
+      'BUY',
+      symbol,
+      price,
+      takeProfit: takeProfit,
+      stopLoss: stopLoss,
+    );
   }
 
   Future<void> placeSellOrder(
       String symbol,
-      double price,
-      ) async {
-    await _placeOrder('SELL', symbol, price);
+      double price, {
+        double? takeProfit,
+        double? stopLoss,
+      }) async {
+    await _placeOrder(
+      'SELL',
+      symbol,
+      price,
+      takeProfit: takeProfit,
+      stopLoss: stopLoss,
+    );
+  }
+
+  LimitOrderRequest _requestFromPayload(Map<String, dynamic> payload) {
+    return LimitOrderRequest(
+      accountId: payload['accountId'] as String,
+      symbol: payload['symbol'] as String,
+      side: payload['side'] as String,
+      quantity: (payload['quantity'] as num).toDouble(),
+      price: (payload['price'] as num).toDouble(),
+      leverage: (payload['leverage'] as num).toInt(),
+      marginMode: payload['marginMode'] as String,
+      takeProfit: (payload['takeProfit'] as num?)?.toDouble(),
+      stopLoss: (payload['stopLoss'] as num?)?.toDouble(),
+      positionSide: payload['positionSide'] as String?,
+      reduceOnly: payload['reduceOnly'] as bool? ?? false,
+    );
   }
 
   Future<void> _placeOrder(
       String side,
       String symbol,
-      double price,
-      ) async {
-    final calculation = ref.read(orderCalculationProvider);
-    final tradingUid = ref
-        .read(localStorageProvider)
-        .getTradingUid();
+      double price, {
+        double? takeProfit,
+        double? stopLoss,
+      }) async {
+    if (state.isLoading) return;
+
+    final tradingUid = ref.read(localStorageProvider).getTradingUid();
 
     if (tradingUid == null || tradingUid.isEmpty) {
       state = state.copyWith(
@@ -84,67 +120,106 @@ class LimitOrderNotifier extends Notifier<LimitOrderState> {
       return;
     }
 
-    if (price <= 0) {
-      state = state.copyWith(
-        error: 'Please enter limit price',
-        clearResponse: true,
-      );
-      return;
-    }
+    final idempotencyService = ref.read(idempotencyServiceProvider);
 
-    if (calculation.amount <= 0) {
-      state = state.copyWith(
-        error: 'Please enter amount',
-        clearResponse: true,
-      );
-      return;
-    }
-
-    if (calculation.leverage <= 0) {
-      state = state.copyWith(
-        error: 'Invalid leverage',
-        clearResponse: true,
-      );
-      return;
-    }
-
-    double quantity;
-
-    if (calculation.priceType == 'BTC') {
-      quantity = calculation.amount;
-    } else {
-      quantity = calculation.amount / price;
-    }
-
-    if (quantity <= 0) {
-      state = state.copyWith(
-        error: 'Invalid quantity',
-        clearResponse: true,
-      );
-      return;
-    }
-
-    final request = LimitOrderRequest(
-      accountId: tradingUid,
-      symbol: symbol,
-      side: side,
-      quantity: quantity,
-      price: price,
-      leverage: calculation.leverage,
-      marginMode: 'ISOLATED',
-      takeProfit: null,
-      stopLoss: null,
-    );
-
-    state = state.copyWith(
-      isLoading: true,
-      clearError: true,
-      clearResponse: true,
-    );
+    PendingOrderRecord? pending;
+    late final LimitOrderRequest request;
 
     try {
-      final response =
-      await _repository.placeLimitOrder(request);
+      pending = idempotencyService.getPendingOrder(
+        accountId: tradingUid,
+        orderType: 'LIMIT',
+      );
+
+      if (pending != null) {
+        if (pending.payload['symbol'] != symbol ||
+            pending.payload['side'] != side) {
+          state = state.copyWith(
+            error: 'A previous limit order is still pending. '
+                'Resolve that order before submitting another order.',
+            clearResponse: true,
+          );
+          return;
+        }
+
+        request = _requestFromPayload(pending.payload);
+      } else {
+        final calculation = ref.read(orderCalculationProvider);
+
+        if (price <= 0) {
+          state = state.copyWith(
+            error: 'Please enter limit price',
+            clearResponse: true,
+          );
+          return;
+        }
+
+        if (calculation.amount <= 0) {
+          state = state.copyWith(
+            error: 'Please enter amount',
+            clearResponse: true,
+          );
+          return;
+        }
+
+        if (calculation.leverage <= 0) {
+          state = state.copyWith(
+            error: 'Invalid leverage',
+            clearResponse: true,
+          );
+          return;
+        }
+
+        final quantity = calculation.priceType == 'BTC'
+            ? calculation.amount
+            : calculation.amount / price;
+
+        if (quantity <= 0) {
+          state = state.copyWith(
+            error: 'Invalid quantity',
+            clearResponse: true,
+          );
+          return;
+        }
+
+        final tradeState = ref.read(tradeHomeProvider);
+
+        final positionSide = tradeState.positionMode == 'HEDGE'
+            ? (side == 'BUY' ? 'LONG' : 'SHORT')
+            : null;
+
+        request = LimitOrderRequest(
+          accountId: tradingUid,
+          positionSide: positionSide,
+          symbol: symbol,
+          side: side,
+          quantity: quantity,
+          price: price,
+          leverage: calculation.leverage,
+          marginMode: tradeState.isIsolated ? 'ISOLATED' : 'CROSS',
+          takeProfit: takeProfit,
+          stopLoss: stopLoss,
+          reduceOnly: tradeState.reduceOnly,
+        );
+      }
+
+      state = state.copyWith(
+        isLoading: true,
+        clearError: true,
+        clearResponse: true,
+      );
+
+      final record = pending ??
+          await idempotencyService.getOrCreatePendingOrder(
+            accountId: tradingUid,
+            orderType: 'LIMIT',
+            payload: request.toJson(),
+          );
+
+      final response = await _repository.placeLimitOrder(
+        request: request,
+        idempotencyKey: record.idempotencyKey,
+      );
 
       if (!response.success) {
         state = state.copyWith(
@@ -154,6 +229,11 @@ class LimitOrderNotifier extends Notifier<LimitOrderState> {
         );
         return;
       }
+
+      await idempotencyService.completePendingOrder(
+        accountId: tradingUid,
+        orderType: 'LIMIT',
+      );
 
       state = state.copyWith(
         isLoading: false,
@@ -172,4 +252,5 @@ class LimitOrderNotifier extends Notifier<LimitOrderState> {
       );
     }
   }
+
 }

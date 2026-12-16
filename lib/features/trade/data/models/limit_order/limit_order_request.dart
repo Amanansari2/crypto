@@ -8,6 +8,8 @@ class LimitOrderRequest {
   final String marginMode;
   final double? takeProfit;
   final double? stopLoss;
+  final String? positionSide;
+  final bool reduceOnly;
 
   const LimitOrderRequest({
     required this.accountId,
@@ -19,6 +21,8 @@ class LimitOrderRequest {
     required this.marginMode,
     this.takeProfit,
     this.stopLoss,
+    this.positionSide,
+    this.reduceOnly = false,
   });
 
   Map<String, dynamic> toJson() {
@@ -32,6 +36,8 @@ class LimitOrderRequest {
       'marginMode': marginMode,
       'takeProfit': takeProfit,
       'stopLoss': stopLoss,
+      'positionSide': positionSide,
+      'reduceOnly': reduceOnly,
     };
   }
 }
