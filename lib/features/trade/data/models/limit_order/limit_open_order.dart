@@ -17,6 +17,7 @@ class LimitOpenOrder{
   final double? takeProfit;
   final double? stopLoss;
   final DateTime? createdAt;
+  final bool reduceOnly;
 
   const LimitOpenOrder({
     required this.id,
@@ -36,6 +37,7 @@ class LimitOpenOrder{
     required this.takeProfit,
     required this.stopLoss,
     required this.createdAt,
+    required this.reduceOnly,
   });
 
   factory LimitOpenOrder.fromJson(Map<String, dynamic> json) {
@@ -67,6 +69,7 @@ class LimitOpenOrder{
       createdAt: json['createdAt'] == null
           ? null
           : DateTime.tryParse(json['createdAt'].toString()),
+      reduceOnly: json['reduceOnly'] == true,
     );
   }
 }

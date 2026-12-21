@@ -1,3 +1,4 @@
+import 'package:crypto_app/core/utils/constants/app_images.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -80,7 +81,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      drawer: const HomeDrawer(),
+       // drawer: const HomeDrawer(),
       appBar: AppBar(
         titleSpacing: 0,
         title: Text(
@@ -92,16 +93,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ),
         ),
         centerTitle: true,
-        leading: Builder(
-          builder: (context) {
-            return IconButton(
-              icon: const Icon(Icons.menu_rounded),
-              onPressed: () {
-                Scaffold.of(context).openDrawer();
-              },
-            );
+        leading: GestureDetector(
+          onTap: (){
+            // Scaffold.of(context).openDrawer();
+            context.pushNamed(RouteNames.settingsName);
           },
-        ),
+          child: Center(
+            child: Image.asset(
+              AppImages.logoHome,
+              width: 100.w,
+              height: 100.h,
+              fit: BoxFit.contain,
+            ),
+          ),
+        )
       ),
       body: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) {

@@ -63,7 +63,7 @@ class _HomeTotalValueCardState extends ConsumerState<HomeTotalValueCard> {
     final balanceText = !isLoggedIn
         ? '--'
         : wallet != null
-        ? wallet.balance.toStringAsFixed(2)
+        ? wallet.availableBalance.toStringAsFixed(2)
         : walletState.isLoading
         ? 'Loading...'
         : '--';

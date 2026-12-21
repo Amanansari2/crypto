@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:crypto_app/core/network/websocket/trading_backend_socket_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../shared/providers/balance_refersh_provider.dart';
 import '../../models/position/position_model.dart';
 import '../../repositories/position/position_repository.dart';
 
@@ -108,8 +109,12 @@ class PositionNotifier extends Notifier<PositionState> {
       message['type'] == 'ADDITIONAL_PROTECTION_COMPLETED' &&
           message['accountId']?.toString() == normalizedAccountId,
     )
-        .listen((message) {
-      getOpenPositions(normalizedAccountId);
+        .listen((message) async {
+    await  getOpenPositions(normalizedAccountId);
+
+      await ref
+          .read(balanceRefreshProvider.notifier)
+          .refresh(normalizedAccountId);
     });
   }
 
@@ -126,8 +131,13 @@ class PositionNotifier extends Notifier<PositionState> {
       message['type'] == 'MAIN_TPSL_COMPLETED' &&
           message['accountId']?.toString() == normalizedAccountId,
     )
-        .listen((message) {
-      getOpenPositions(normalizedAccountId);
+        .listen((message)async  {
+      await getOpenPositions(normalizedAccountId);
+
+      await ref
+          .read(balanceRefreshProvider.notifier)
+          .refresh(normalizedAccountId);
+
     });
   }
 
@@ -180,8 +190,12 @@ class PositionNotifier extends Notifier<PositionState> {
           message['accountId']?.toString() ==
               normalizedAccountId,
     )
-        .listen((message) {
-      getOpenPositions(normalizedAccountId);
+        .listen((message) async {
+      await getOpenPositions(normalizedAccountId);
+
+      await ref
+          .read(balanceRefreshProvider.notifier)
+          .refresh(normalizedAccountId);
     });
   }
 

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/idempotency/idempotency_provider.dart';
 import '../../../../core/utils/idempotency/idempotency_service.dart';
 import '../../../../shared/providers/app_provider.dart';
+import '../../../../shared/providers/balance_refersh_provider.dart';
 import '../models/market_execuation/market_order_request.dart';
 import '../models/market_execuation/market_order_response.dart';
 import '../models/position/position_model.dart';
@@ -291,13 +292,6 @@ class MarketOrderNotifier extends Notifier<MarketOrderState> {
         );
       }
 
-      LogHelper.log('========== ORDER DEBUG ==========');
-      LogHelper.log('Symbol: $symbol');
-      LogHelper.log('Side: $side');
-      LogHelper.log('Position Mode: ${ref.read(tradeHomeProvider).positionMode}');
-      LogHelper.log('Position Side: ${request.positionSide}');
-      LogHelper.log('Payload: ${request.toJson()}');
-      LogHelper.log('=================================');
 
       state = state.copyWith(
         isLoading: true,
@@ -388,6 +382,10 @@ class MarketOrderNotifier extends Notifier<MarketOrderState> {
         orderType: 'MARKET',
       );
 
+      await ref
+          .read(balanceRefreshProvider.notifier)
+          .refresh(tradingUid);
+
       state = state.copyWith(
         isLoading: false,
         response: response,
@@ -406,6 +404,34 @@ class MarketOrderNotifier extends Notifier<MarketOrderState> {
         );
       }
     } catch (e) {
+      if(e is MarketOrderApiException &&
+          e.statusCode == 400){
+        final failedPending = idempotencyService.getPendingOrder(
+            accountId: tradingUid,
+            orderType: 'MARKET'
+        );
+        if(failedPending != null){
+          try{
+            final statusData = await _checkIdempotencyStatus(
+                failedPending.idempotencyKey
+            );
+
+            final backendStatus = statusData['status']
+                .toString().toUpperCase();
+
+            if(backendStatus == 'FAILED' ||
+              backendStatus == 'NOT_FOUND'){
+              await idempotencyService.completePendingOrder(
+                  accountId: tradingUid,
+                  orderType: 'MARKET'
+              );
+            }
+          }catch(statusError){
+            // Status could not be verified.
+            // Preserve pending order for safe retry.
+          }
+        }
+      }
       // Keep the persisted pending order and UUID for a safe retry.
       state = state.copyWith(
         isLoading: false,
@@ -623,8 +649,8 @@ class MarketOrderNotifier extends Notifier<MarketOrderState> {
 
       try {
         await ref
-            .read(tradingAccountProvider.notifier)
-            .getTradingAccount(accountId);
+            .read(balanceRefreshProvider.notifier)
+            .refresh(accountId);
 
         await ref
             .read(positionProvider.notifier)

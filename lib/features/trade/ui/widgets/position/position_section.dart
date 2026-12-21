@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../../core/utils/constants/app_colors.dart';
 import '../../../../../shared/providers/app_provider.dart';
+import '../../../../../shared/providers/balance_refersh_provider.dart';
 import '../../../data/models/limit_order/limit_open_order.dart';
 import '../../../data/models/position/position_model.dart';
 import '../../../data/providers/limit_open_order_provider.dart';
@@ -273,8 +274,19 @@ class PositionCard extends ConsumerWidget {
     final isLong = position.side.toUpperCase() == 'LONG';
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    final createdAt = position.createdAt?.toLocal();
+    final createdAtText = createdAt == null
+        ? '--'
+        : '${createdAt.year}-'
+        '${createdAt.month.toString().padLeft(2, '0')}-'
+        '${createdAt.day.toString().padLeft(2, '0')} '
+        '${createdAt.hour.toString().padLeft(2, '0')}:'
+        '${createdAt.minute.toString().padLeft(2, '0')}';
+
+
+
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18.r),
         color: isDark ? AppColors.blue.withOpacity(0.08) : AppColors.white,
@@ -299,44 +311,34 @@ class PositionCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+
+
+
           Row(
             children: [
-              Text(
-                position.symbol,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: isLong
-                      ? AppColors.green.withValues(alpha: 0.12)
-                      : AppColors.red.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(4),
-                ),
+              Expanded(
                 child: Text(
-                  isLong ? 'LONG' : 'SHORT',
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    color: isLong ? AppColors.green : AppColors.red,
-                  ),
+                  position.symbol,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ),
-              const Spacer(),
-              Text(position.marginMode, style: const TextStyle(fontSize: 12)),
-              const SizedBox(width: 8),
-              Text(
-                '${position.leverage}x',
-                style: const TextStyle(fontSize: 10),
-              ),
+              Align(alignment:Alignment.centerRight,child: _orderTag(createdAtText, Colors.grey)),
+
             ],
           ),
 
-          Divider(),
+
+          const SizedBox(height: 8),
+
+          Wrap(
+            spacing: 6,
+            runSpacing: 5,
+            children: [
+              _orderTag(isLong ? 'LONG' : 'SHORT', isLong ? AppColors.green:AppColors.red),
+              _orderTag(position.marginMode, Colors.grey),
+              _orderTag( '${position.leverage}x', Colors.grey),
+            ],
+          ),
 
           const SizedBox(height: 8),
 
@@ -371,7 +373,7 @@ class PositionCard extends ConsumerWidget {
             ],
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
 
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -396,7 +398,7 @@ class PositionCard extends ConsumerWidget {
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: _InfoItem(
-                    label: 'Liq. Price',
+                    label: 'Liquidate ',
                     value: position.liquidationPrice == null
                         ? '--'
                         : position.liquidationPrice!.toStringAsFixed(2),
@@ -406,7 +408,7 @@ class PositionCard extends ConsumerWidget {
             ],
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 6),
 
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -416,8 +418,6 @@ class PositionCard extends ConsumerWidget {
                   alignment: Alignment.centerLeft,
                   child: _InfoItem(
                     label: 'Take Profit',
-                    labelFontSize: 10,
-                    valueFontSize: 12,
                     value: position.takeProfit == null
                         ? '--'
                         : position.takeProfit!.toStringAsFixed(2),
@@ -429,8 +429,6 @@ class PositionCard extends ConsumerWidget {
                   alignment: Alignment.centerRight,
                   child: _InfoItem(
                     label: 'Stop Loss',
-                    labelFontSize: 10,
-                    valueFontSize: 12,
                     value: position.stopLoss == null
                         ? '--'
                         : position.stopLoss!.toStringAsFixed(2),
@@ -505,7 +503,7 @@ class PositionCard extends ConsumerWidget {
                   ),
                 ),
                 onPressed: () async {
-                  final quantity = await showModalBottomSheet<double>(
+                   await showModalBottomSheet<double>(
                     context: context,
                     isScrollControlled: true,
                     backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -518,47 +516,6 @@ class PositionCard extends ConsumerWidget {
                       return PartialCloseBottomSheet(position: position);
                     },
                   );
-
-                  if (quantity == null) {
-                    return;
-                  }
-
-                  final closeSide = position.side.toUpperCase() == 'LONG'
-                      ? 'SELL'
-                      : 'BUY';
-
-                  await ref
-                      .read(positionCloseProvider.notifier)
-                      .closePosition(
-                        accountId: position.accountId,
-                        tradeId: position.tradeId,
-                        symbol: position.symbol,
-                        side: closeSide,
-                        quantity: quantity,
-                      );
-                  if (!context.mounted) return;
-                  final closeState = ref.read(positionCloseProvider);
-
-                  if (!context.mounted) {
-                    return;
-                  }
-
-                  if (closeState.error != null) {
-                    ScaffoldMessenger.of(
-                      context,
-                    ).showSnackBar(SnackBar(content: Text(closeState.error!)));
-                    return;
-                  }
-
-                  await ref
-                      .read(tradingAccountProvider.notifier)
-                      .getTradingAccount(position.accountId);
-
-                  if (!context.mounted) return;
-
-                  await ref
-                      .read(positionProvider.notifier)
-                      .getOpenPositions(position.accountId);
                 },
                 child: Text('Partial Close'),
               ),
@@ -605,21 +562,20 @@ class PositionCard extends ConsumerWidget {
                       ? 'SELL'
                       : 'BUY';
 
-                  await ref
-                      .read(positionCloseProvider.notifier)
-                      .closePosition(
-                        accountId: position.accountId,
-                        tradeId: position.tradeId,
-                        symbol: position.symbol,
-                        side: closeSide,
-                        quantity: position.quantity,
-                      );
+                  final closeNotifier = ref.read(positionCloseProvider.notifier);
+                  final balanceRefreshNotifier = ref.read(balanceRefreshProvider.notifier);
+                  final positionNotifier = ref.read(positionProvider.notifier);
 
-                  final closeState = ref.read(positionCloseProvider);
+                  await closeNotifier.closePosition(
+                    accountId: position.accountId,
+                    tradeId: position.tradeId,
+                    symbol: position.symbol,
+                    side: closeSide,
+                    quantity: position.quantity,
+                  );
 
-                  if (!context.mounted) {
-                    return;
-                  }
+                  final closeState = closeNotifier.state;
+
 
                   if (closeState.error != null) {
                     ScaffoldMessenger.of(
@@ -628,13 +584,9 @@ class PositionCard extends ConsumerWidget {
                     return;
                   }
 
-                  await ref
-                      .read(tradingAccountProvider.notifier)
-                      .getTradingAccount(position.accountId);
-                  if (!context.mounted) return;
-                  await ref
-                      .read(positionProvider.notifier)
-                      .getOpenPositions(position.accountId);
+                  await balanceRefreshNotifier.refresh(position.accountId);
+
+                  await positionNotifier.getOpenPositions(position.accountId);
                 },
                 child: Text('Close All'),
               ),
@@ -708,6 +660,7 @@ class LimitOpenOrderCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isBuy = order.side.toUpperCase() == 'BUY';
+    final isPartialClose = order.reduceOnly;
 
     final createdAt = order.createdAt?.toLocal();
     final createdAtText = createdAt == null
@@ -719,7 +672,7 @@ class LimitOpenOrderCard extends ConsumerWidget {
               '${createdAt.minute.toString().padLeft(2, '0')}';
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18.r),
         color: isDark ? AppColors.blue.withOpacity(0.08) : AppColors.white,
@@ -742,39 +695,35 @@ class LimitOpenOrderCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+
           Row(
             children: [
               Expanded(
                 child: Text(
                   order.symbol,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ),
-              Text(
-                order.side.toUpperCase() == 'BUY'
-                    ? "LONG"
-                : "SHORT",
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: isBuy ? AppColors.green : AppColors.red,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                order.status,
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              Align(alignment:Alignment.centerRight,child: _orderTag(order.status, Colors.grey)),
+
             ],
           ),
-          const Divider(),
+
+
           const SizedBox(height: 8),
+
+          Wrap(
+            spacing: 6,
+            runSpacing: 5,
+            children: [
+              _orderTag(isBuy ? 'LONG' : 'SHORT', isBuy ? AppColors.green:AppColors.red),
+              _orderTag(order.marginMode, Colors.grey),
+              _orderTag(createdAtText, Colors.grey),
+            ],
+          ),
+
+          const SizedBox(height: 8),
+
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -804,7 +753,8 @@ class LimitOpenOrderCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          if(!isPartialClose) ...[
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
@@ -830,7 +780,8 @@ class LimitOpenOrderCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          ],
+          const SizedBox(height: 10),
 
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -838,21 +789,16 @@ class LimitOpenOrderCard extends ConsumerWidget {
               Expanded(
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isDark
-                        ? AppColors.blue.withOpacity(0.08)
-                        : AppColors.white,
-                    side: BorderSide(
-                      color: isDark
-                          ? Colors.blue.withOpacity(0.4)
-                          : Colors.grey.withOpacity(0.4),
-                    ),
-                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                    minimumSize: Size.zero,
+                    minimumSize: Size(0, 40.h),
+                    maximumSize: Size(double.infinity, 40.h),
+                    padding: EdgeInsets.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                    backgroundColor: Colors.blue,
                     foregroundColor: isDark ? AppColors.white : AppColors.black,
-                    textStyle: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                   onPressed: () async {
@@ -881,7 +827,7 @@ class LimitOpenOrderCard extends ConsumerWidget {
                       );
                     }
                   },
-                  child: const Text('Modify Order'),
+                  child:  Text('Modify Order', style: TextStyle(fontSize: 12.sp)),
                 ),
               ),
               SizedBox(width: 20),
@@ -949,7 +895,7 @@ class LimitOpenOrderCard extends ConsumerWidget {
                     }
                   },
 
-                  child: const Text('Cancel Order'),
+                  child:  Text('Cancel Order', style: TextStyle(fontSize: 12.sp)),
                 ),
               ),
             ],
@@ -989,7 +935,7 @@ class _InfoItem extends StatelessWidget {
         Text(
           value,
           style: TextStyle(
-            fontSize: valueFontSize ?? 10,
+            fontSize: valueFontSize ?? 8,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -1061,7 +1007,7 @@ Future<bool> _showTradeConfirmation({
                         onPressed: () {
                           Navigator.pop(dialogContext, false);
                         },
-                        child: const Text('Cancel'),
+                        child:  Text('Cancel', style: TextStyle(fontSize: 12.sp)),
                       ),
                     ),
                   ),
@@ -1135,8 +1081,6 @@ class PositionTpSlOrderCard extends ConsumerWidget {
         ? protection!.stopLoss
         : position.stopLoss;
 
-    final hasTp = takeProfit != null;
-    final hasSl = stopLoss != null;
 
     final orderQuantity = protection?.quantity ??
         position.mainProtection?.quantity ??
@@ -1151,7 +1095,7 @@ class PositionTpSlOrderCard extends ConsumerWidget {
         : Colors.grey.withOpacity(0.4);
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18.r),
         color: cardColor,
@@ -1160,9 +1104,17 @@ class PositionTpSlOrderCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            position.symbol,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  position.symbol,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+              Align(alignment:Alignment.centerRight,child: _orderTag('${position.leverage}X', Colors.grey)),
+
+            ],
           ),
 
           const SizedBox(height: 8),
@@ -1171,10 +1123,9 @@ class PositionTpSlOrderCard extends ConsumerWidget {
             spacing: 6,
             runSpacing: 5,
             children: [
-              _orderTag('TP/SL', AppColors.red),
-              _orderTag(isLong ? 'Close Long' : 'Close Short', AppColors.red),
+              _orderTag('TP/SL', isLong ? AppColors.green:AppColors.red),
+              _orderTag(isLong ? 'LONG' : 'SHORT', isLong ? AppColors.green:AppColors.red),
               _orderTag(position.marginMode, Colors.grey),
-              _orderTag('${position.leverage}X', Colors.grey),
               _orderTag(createdAtText, Colors.grey),
             ],
           ),
@@ -1192,14 +1143,16 @@ class PositionTpSlOrderCard extends ConsumerWidget {
                   valueFontSize: 10,
                 ),
               ),
+
               Expanded(
                 child: _InfoItem(
-                  label: 'TP Order',
-                  value: hasTp ? 'Market' : '--',
+                  label: 'SL Trigger',
+                  value: stopLoss?.toStringAsFixed(2) ?? '--',
                   labelFontSize: 8,
                   valueFontSize: 10,
                 ),
               ),
+
               Expanded(
                 child: Align(
                   alignment: Alignment.centerRight,
@@ -1214,39 +1167,15 @@ class PositionTpSlOrderCard extends ConsumerWidget {
             ],
           ),
 
-          const SizedBox(height: 6),
-
-          Row(
-            children: [
-              Expanded(
-                child: _InfoItem(
-                  label: 'SL Trigger',
-                  value: stopLoss?.toStringAsFixed(2) ?? '--',
-                  labelFontSize: 8,
-                  valueFontSize: 10,
-                ),
-              ),
-              Expanded(
-                child: _InfoItem(
-                  label: 'SL Order',
-                  value: hasSl ? 'Market' : '--',
-                  labelFontSize: 8,
-                  valueFontSize: 10,
-                ),
-              ),
-              const Expanded(child: SizedBox()),
-            ],
-          ),
-
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
 
           Row(
             children: [
               Expanded(
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    minimumSize: Size(0, 36.h),
-                    maximumSize: Size(double.infinity, 36.h),
+                    minimumSize: Size(0, 40.h),
+                    maximumSize: Size(double.infinity, 40.h),
                     padding: EdgeInsets.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     visualDensity: VisualDensity.compact,
@@ -1293,18 +1222,21 @@ class PositionTpSlOrderCard extends ConsumerWidget {
               Expanded(
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    minimumSize: Size(0, 36.h),
-                    maximumSize: Size(double.infinity, 36.h),
-                    padding: EdgeInsets.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
                     backgroundColor: isDark
-                        ? const Color(0xFF383838)
-                        : const Color(0xFFE5E5E5),
+                        ? AppColors.blue.withOpacity(0.08)
+                        : AppColors.white,
+                    side: BorderSide(
+                      color: isDark
+                          ? Colors.blue.withOpacity(0.4)
+                          : Colors.grey.withOpacity(0.4),
+                    ),
+                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     foregroundColor: isDark ? AppColors.white : AppColors.black,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                    textStyle: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
                     ),
                   ),
                   onPressed: () async {
@@ -1406,24 +1338,23 @@ class PositionTpSlOrderCard extends ConsumerWidget {
       ),
     );
   }
-
-  Widget _orderTag(String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(4),
+}
+Widget _orderTag(String label, Color color) {
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+    decoration: BoxDecoration(
+      color: color.withOpacity(0.12),
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        color: color,
+        fontSize: 10,
+        fontWeight: FontWeight.w600,
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
+    ),
+  );
 }
 
 

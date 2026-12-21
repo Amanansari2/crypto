@@ -1,9 +1,11 @@
 
 import 'dart:async';
 
+import 'package:crypto_app/features/trade/data/providers/trading_account_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/websocket/trading_backend_socket_service.dart';
+import '../../../../shared/providers/balance_refersh_provider.dart';
 import '../models/limit_order/limit_open_order.dart';
 import '../repositories/limit_open_order_repository.dart';
 
@@ -101,8 +103,13 @@ class LimitOpenOrderNotifier extends Notifier<LimitOpenOrderState> {
           message['accountId']?.toString() ==
               normalizedAccountId,
     )
-        .listen((message) {
-      getOpenLimitOrders(normalizedAccountId);
+        .listen((message) async {
+     await getOpenLimitOrders(normalizedAccountId);
+
+      await ref
+          .read(balanceRefreshProvider.notifier)
+          .refresh(normalizedAccountId);
+
     });
   }
 
@@ -151,6 +158,9 @@ class LimitOpenOrderNotifier extends Notifier<LimitOpenOrderState> {
     }
 
     await getOpenLimitOrders(accountId);
+    await ref
+        .read(balanceRefreshProvider.notifier)
+        .refresh(accountId);
     return true;
   }
 

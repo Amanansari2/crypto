@@ -7,4 +7,6 @@ class AppImages {
 // authentication
   static const String logoBg = 'assets/background/logo_terminal.png';
 
+  static const String logoHome = 'assets/background/splash.png';
+
 }

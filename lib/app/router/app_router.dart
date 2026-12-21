@@ -30,6 +30,7 @@ import '../../features/navigation/screens/bottom_nav_screen.dart';
 import '../../features/onboarding/ui/screen/onboarding_screen.dart';
 import '../../features/referral/ui/screen/referral_screen.dart';
 import '../../features/rewards/ui/screen/rewards_screen.dart';
+import '../../features/setting/ui/screen/setting_screen.dart';
 import '../../features/trade_history/ui/trading_history_screen.dart';
 import '../../shared/providers/app_provider.dart';
 import 'route_names.dart';
@@ -69,8 +70,6 @@ class AppRouter {
 final routerProvider = Provider<GoRouter>((ref) {
 
   final storage = ref.watch(localStorageProvider);
-  final onboardingSeen = storage.isOnboardingSeen();
-  final token = storage.getToken();
 
   final initialLocation = !storage.isOnboardingSeen()
       ? RouteNames.onboarding
@@ -318,6 +317,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RouteNames.contactUs,
         name: RouteNames.contactUsName,
         builder: (context, state) => const ContactUsScreen(),
+      ),
+
+      GoRoute(
+        path: RouteNames.settings,
+        name: RouteNames.settingsName,
+        builder: (context, state) => const SettingsScreen(),
       ),
 
     ],

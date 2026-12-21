@@ -1,9 +1,11 @@
 import 'package:crypto_app/features/trade/data/providers/trade_provider.dart';
+import 'package:crypto_app/features/trade/data/providers/trading_account_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/idempotency/idempotency_provider.dart';
 import '../../../../core/utils/idempotency/idempotency_service.dart';
 import '../../../../shared/providers/app_provider.dart';
+import '../../../../shared/providers/balance_refersh_provider.dart';
 import '../models/limit_order/limit_order_request.dart';
 import '../models/limit_order/limit_order_response.dart';
 import '../repositories/limit_order_repository.dart';
@@ -68,6 +70,23 @@ class LimitOrderNotifier extends Notifier<LimitOrderState> {
       takeProfit: takeProfit,
       stopLoss: stopLoss,
     );
+  }
+
+  Future<Map<String, dynamic>> _checkIdempotencyStatus(
+      String idempotencyKey,
+      ) async {
+    final result = await _repository.getIdempotencyStatus(
+      idempotencyKey: idempotencyKey,
+    );
+
+    if (result['success'] != true || result['status'] == null) {
+      throw Exception(
+        result['message']?.toString() ??
+            'Unable to verify order status',
+      );
+    }
+
+    return result;
   }
 
   Future<void> placeSellOrder(
@@ -235,6 +254,10 @@ class LimitOrderNotifier extends Notifier<LimitOrderState> {
         orderType: 'LIMIT',
       );
 
+      await ref
+          .read(balanceRefreshProvider.notifier)
+          .refresh(tradingUid);
+
       state = state.copyWith(
         isLoading: false,
         response: response,
@@ -246,11 +269,40 @@ class LimitOrderNotifier extends Notifier<LimitOrderState> {
           .read(limitOpenOrderProvider.notifier)
           .getOpenLimitOrders(request.accountId);
     } catch (e) {
+      if (e is LimitOrderApiException &&
+          e.statusCode == 400) {
+        final failedPending = idempotencyService.getPendingOrder(
+          accountId: tradingUid,
+          orderType: 'LIMIT',
+        );
+
+        if (failedPending != null) {
+          try {
+            final statusData = await _checkIdempotencyStatus(
+              failedPending.idempotencyKey,
+            );
+
+            final backendStatus = statusData['status']
+                .toString()
+                .toUpperCase();
+
+            if (backendStatus == 'FAILED' ||
+                backendStatus == 'NOT_FOUND') {
+              await idempotencyService.completePendingOrder(
+                accountId: tradingUid,
+                orderType: 'LIMIT',
+              );
+            }
+          } catch (statusError) {
+            // Status verify nahi hua, pending preserve rakho.
+          }
+        }
+      }
+
       state = state.copyWith(
         isLoading: false,
         error: e.toString(),
       );
     }
   }
-
 }

@@ -51,7 +51,6 @@ class TradingAccountNotifier
     state = state.copyWith(
       isLoading: true,
       clearError: true,
-      clearAccount: true,
     );
 
     try {

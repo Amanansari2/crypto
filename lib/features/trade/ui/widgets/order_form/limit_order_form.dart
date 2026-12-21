@@ -45,6 +45,8 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
             next.isLoading == false &&
             next.response?.success == true) {
           _amountController.clear();
+          _takeProfitController.clear();
+          _stopLossController.clear();
         }
       },
     );
@@ -202,7 +204,7 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
           onChanged: _onAmountChanged,
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
 
         // slider
         CustomTradeSlider(
@@ -224,7 +226,7 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
           },
         ),
 
-        const SizedBox(height: 6),
+        const SizedBox(height: 12),
 
         // TP / SL Toggle
         Row(
@@ -234,7 +236,7 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
               height: 20.h,
               child: Checkbox(
                 value: tradeState.tpSl,
-                activeColor: AppColors.blue,
+                activeColor: Colors.blue,
                 checkColor: Colors.white,
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize:
@@ -257,7 +259,7 @@ class _LimitOrderFormState extends ConsumerState<LimitOrderForm> {
         ),
 
         if (tradeState.tpSl) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: 12),
 
           AppTextField(
             dark: dark,

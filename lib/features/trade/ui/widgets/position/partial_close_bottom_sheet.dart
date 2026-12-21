@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../core/utils/constants/app_colors.dart';
+import '../../../../../shared/providers/balance_refersh_provider.dart';
 import '../../../../../shared/widgets/custom_trade_slider.dart';
 import '../../../data/models/position/position_model.dart';
 import '../../../data/providers/home_ticker_provider.dart';
@@ -177,8 +178,8 @@ class _PartialCloseBottomSheetState
           .getOpenLimitOrders(widget.position.accountId);
     }
     await ref
-        .read(tradingAccountProvider.notifier)
-        .getTradingAccount(widget.position.accountId);
+        .read(balanceRefreshProvider.notifier)
+        .refresh(widget.position.accountId);
     if (!mounted) return;
 
     ref.read(positionCloseProvider.notifier).clear();

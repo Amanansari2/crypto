@@ -10,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/utils/constants/app_colors.dart';
 import '../../../shared/providers/app_provider.dart';
 import '../data/provider/wallet_overview_provider.dart';
 
@@ -76,12 +75,6 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
   @override
   Widget build(BuildContext context) {
     final token = ref.read(localStorageProvider).getToken();
-    final refreshToken = ref.read(localStorageProvider).getRefreshToken();
-    debugPrint('========== AUTH TOKEN ==========');
-    debugPrint(token ?? 'TOKEN NOT FOUND');
-    debugPrint('========== Refresh TOKEN ==========');
-    debugPrint(refreshToken ?? 'TOKEN NOT FOUND');
-    debugPrint('================================');
     final isLoggedIn = token != null && token.isNotEmpty && _accountId != null && _accountId!.isNotEmpty;
     final walletState = ref.watch(walletOverviewProvider);
     final wallet = walletState.wallet;
@@ -257,7 +250,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
                                   child: Text(
-                                    '${wallet.balance.toStringAsFixed(2)} ${wallet.currency}',
+                                    '${wallet.availableBalance.toStringAsFixed(2)} ${wallet.currency}',
                                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w700,

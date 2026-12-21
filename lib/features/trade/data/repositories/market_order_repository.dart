@@ -1,12 +1,13 @@
 
+import 'package:dio/dio.dart';
+
+import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/methods/get_method.dart';
-import '../../../../core/network/methods/post_method.dart';
 import '../../../../core/utils/constants/api_urls.dart';
 import '../models/market_execuation/market_order_request.dart';
 import '../models/market_execuation/market_order_response.dart';
 
 class MarketOrderRepository {
-  final PostMethod _postMethod = PostMethod();
   final GetMethod _getMethod = GetMethod();
 
 
@@ -14,16 +15,33 @@ class MarketOrderRepository {
     required MarketOrderRequest request,
     required String idempotencyKey,
   }) async {
-    final response = await _postMethod.postRequest(
-      endpoint: ApiUrls.marketOrder,
-      data: request.toJson(),
-      requireAuth: true,
-      customHeaders: {
-        'Idempotency-Key': idempotencyKey,
-      },
-    );
+    try {
+      final response = await DioClient().dio.post(
+        ApiUrls.marketOrder,
+        data: request.toJson(),
+        options: Options(
+          headers: {
+            'Idempotency-Key': idempotencyKey,
+          },
+          extra: {
+            'requireAuth': true,
+          },
+        ),
+      );
 
-    return MarketOrderResponse.fromJson(response.data);
+      return MarketOrderResponse.fromJson(response.data);
+    } on DioException catch (e) {
+      final data = e.response?.data;
+
+      final message = data is Map && data['message'] != null
+          ? data['message'].toString()
+          : e.message ?? 'Market order request failed';
+
+      throw MarketOrderApiException(
+        statusCode: e.response?.statusCode,
+        message: message,
+      );
+    }
   }
 
 
@@ -37,4 +55,17 @@ class MarketOrderRepository {
 
     return response.data;
   }
+}
+
+class MarketOrderApiException implements Exception {
+  final int? statusCode;
+  final String message;
+
+  const MarketOrderApiException({
+    required this.statusCode,
+    required this.message,
+  });
+
+  @override
+  String toString() => message;
 }

@@ -32,6 +32,7 @@ class _ModifyLimitOrderBottomSheetState
   late final TextEditingController _quantityController;
   late final TextEditingController _takeProfitController;
   late final TextEditingController _stopLossController;
+  bool _isTpSlExpanded = false;
 
   String _tpPriceType = 'Last';
   String _slPriceType = 'Last';
@@ -135,11 +136,20 @@ class _ModifyLimitOrderBottomSheetState
     return double.tryParse(value.trim());
   }
 
+
   Future<void> _submit() async {
     final price = _parse(_priceController.text);
     final quantity = _parse(_quantityController.text);
-    final takeProfit = _parse(_takeProfitController.text);
-    final stopLoss = _parse(_stopLossController.text);
+
+    final isReduceOnly = widget.order.reduceOnly;
+
+    final takeProfit = isReduceOnly
+        ? null
+        : _parse(_takeProfitController.text);
+
+    final stopLoss = isReduceOnly
+        ? null
+        : _parse(_stopLossController.text);
 
     if (price == null ||
         price <= 0 ||
@@ -149,59 +159,66 @@ class _ModifyLimitOrderBottomSheetState
       return;
     }
 
-    if (_takeProfitController.text.trim().isNotEmpty &&
-        (takeProfit == null || takeProfit <= 0)) {
-      _showMessage('Enter a valid Take Profit price.');
-      return;
-    }
-
-    if (_stopLossController.text.trim().isNotEmpty &&
-        (stopLoss == null || stopLoss <= 0)) {
-      _showMessage('Enter a valid Stop Loss price.');
-      return;
-    }
-
-    final isLong = widget.order.side.toUpperCase() == 'LONG';
-
-    if (takeProfit != null) {
-      if (isLong && takeProfit <= price) {
-        _showMessage('Take Profit must be above the order price.');
+    if (!isReduceOnly) {
+      if (_takeProfitController.text.trim().isNotEmpty &&
+          (takeProfit == null || takeProfit <= 0)) {
+        _showMessage('Enter a valid Take Profit price.');
         return;
       }
 
-      if (!isLong && takeProfit >= price) {
-        _showMessage('Take Profit must be below the order price.');
-        return;
-      }
-    }
-
-    if (stopLoss != null) {
-      if (isLong && stopLoss >= price) {
-        _showMessage('Stop Loss must be below the order price.');
+      if (_stopLossController.text.trim().isNotEmpty &&
+          (stopLoss == null || stopLoss <= 0)) {
+        _showMessage('Enter a valid Stop Loss price.');
         return;
       }
 
-      if (!isLong && stopLoss <= price) {
-        _showMessage('Stop Loss must be above the order price.');
-        return;
+      final isLong = widget.order.side.toUpperCase() == 'LONG';
+
+      if (takeProfit != null) {
+        if (isLong && takeProfit <= price) {
+          _showMessage('Take Profit must be above the order price.');
+          return;
+        }
+
+        if (!isLong && takeProfit >= price) {
+          _showMessage('Take Profit must be below the order price.');
+          return;
+        }
+      }
+
+      if (stopLoss != null) {
+        if (isLong && stopLoss >= price) {
+          _showMessage('Stop Loss must be below the order price.');
+          return;
+        }
+
+        if (!isLong && stopLoss <= price) {
+          _showMessage('Stop Loss must be above the order price.');
+          return;
+        }
       }
     }
 
     setState(() => _isSubmitting = true);
 
     try {
+      final data = <String, dynamic>{
+        'accountId': widget.accountId,
+        'price': price,
+        'quantity': quantity,
+      };
+
+      if (!isReduceOnly) {
+        data['takeProfit'] = takeProfit;
+        data['stopLoss'] = stopLoss;
+      }
+
       final success = await ref
           .read(limitOpenOrderProvider.notifier)
           .modifyLimitOrder(
         tradeId: widget.order.tradeId,
         accountId: widget.accountId,
-        data: {
-          'accountId' : widget.accountId,
-          'price': price,
-          'quantity': quantity,
-          'takeProfit': takeProfit,
-          'stopLoss': stopLoss,
-        },
+        data: data,
       );
 
       if (!mounted) return;
@@ -211,6 +228,7 @@ class _ModifyLimitOrderBottomSheetState
       }
     } catch (e) {
       if (!mounted) return;
+
       setState(() {
         _errorMessage = e.toString().replaceFirst('Exception: ', '');
       });
@@ -220,6 +238,7 @@ class _ModifyLimitOrderBottomSheetState
       }
     }
   }
+
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -283,6 +302,7 @@ class _ModifyLimitOrderBottomSheetState
 
   @override
   Widget build(BuildContext context) {
+
     final dark = Theme.of(context).brightness == Brightness.dark;
 
     final textColor =
@@ -420,24 +440,70 @@ class _ModifyLimitOrderBottomSheetState
                         label: 'Quantity',
                         controller: _quantityController,
                       ),
-                      const SizedBox(height: 10),
 
-                      _buildTriggerSection(
-                        isTp: true,
-                        dark: dark,
-                        triggerPrice: tp ?? 0,
-                        pnl: tpPnl,
-                      ),
 
-                      SizedBox(height: 10.h),
+                      if (!widget.order.reduceOnly) ...[
+                        SizedBox(height: 10.h),
 
-                      // STOP LOSS
-                      _buildTriggerSection(
-                        isTp: false,
-                        dark: dark,
-                        triggerPrice: sl ?? 0,
-                        pnl: slPnl,
-                      ),
+                        InkWell(
+                          onTap: () {
+                            setState(() {
+                              _isTpSlExpanded = !_isTpSlExpanded;
+                            });
+                          },
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 10.h),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'TP/SL',
+                                  style: TextStyle(
+                                    fontSize: 14.sp,
+                                    fontWeight: FontWeight.w500,
+                                    color: textColor,
+                                  ),
+                                ),
+                                AnimatedRotation(
+                                  turns: _isTpSlExpanded ? 0.5 : 0,
+                                  duration: const Duration(milliseconds: 200),
+                                  child: Icon(
+                                    Icons.keyboard_arrow_down,
+                                    color: textColor,
+                                    size: 23.sp,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeInOut,
+                          child: _isTpSlExpanded
+                              ? Column(
+                            children: [
+                              _buildTriggerSection(
+                                isTp: true,
+                                dark: dark,
+                                triggerPrice: tp ?? 0,
+                                pnl: tpPnl,
+                              ),
+
+                              SizedBox(height: 10.h),
+
+                              _buildTriggerSection(
+                                isTp: false,
+                                dark: dark,
+                                triggerPrice: sl ?? 0,
+                                pnl: slPnl,
+                              ),
+                            ],
+                          )
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
 
 
                       const SizedBox(height: 10),

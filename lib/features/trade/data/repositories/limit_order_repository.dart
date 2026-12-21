@@ -1,28 +1,47 @@
 import 'package:crypto_app/core/network/methods/get_method.dart';
+import 'package:dio/dio.dart';
 
-import '../../../../core/network/methods/post_method.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../../../core/utils/constants/api_urls.dart';
 import '../models/limit_order/limit_order_request.dart';
 import '../models/limit_order/limit_order_response.dart';
 
 class LimitOrderRepository {
-  final PostMethod _postMethod = PostMethod();
   final GetMethod _getMethod = GetMethod();
 
   Future<LimitOrderResponse> placeLimitOrder({
     required LimitOrderRequest request,
     required String idempotencyKey,
   }) async {
-    final response = await _postMethod.postRequest(
-      endpoint: ApiUrls.limitOrder,
-      data: request.toJson(),
-      requireAuth: true,
-      customHeaders: {
-        'Idempotency-Key': idempotencyKey,
-      },
-    );
+    try {
+      final response = await DioClient().dio.post(
+        ApiUrls.limitOrder,
+        data: request.toJson(),
+        options: Options(
+          headers: {
+            'Idempotency-Key': idempotencyKey,
+          },
+          extra: {
+            'requireAuth': true,
+          },
+        ),
+      );
 
-    return LimitOrderResponse.fromJson(response.data);
+      return LimitOrderResponse.fromJson(response.data);
+    } on DioException catch (e) {
+      final responseData = e.response?.data;
+
+      String message = e.message ?? 'Limit order failed';
+
+      if (responseData is Map && responseData['message'] != null) {
+        message = responseData['message'].toString();
+      }
+
+      throw LimitOrderApiException(
+        statusCode: e.response?.statusCode,
+        message: message,
+      );
+    }
   }
 
   Future<Map<String, dynamic>> getIdempotencyStatus({
@@ -35,4 +54,17 @@ class LimitOrderRepository {
 
     return Map<String, dynamic>.from(response.data);
   }
+}
+
+class LimitOrderApiException implements Exception {
+  final int? statusCode;
+  final String message;
+
+  const LimitOrderApiException({
+    required this.statusCode,
+    required this.message,
+  });
+
+  @override
+  String toString() => message;
 }
